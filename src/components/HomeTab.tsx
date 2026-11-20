@@ -17,7 +17,6 @@ import {
   ArrowRight,
   Copy,
   Globe,
-  ExternalLink,
   Bed,
   Ticket,
   CarFront,
@@ -87,11 +86,12 @@ import { responsiveImageProps } from "../lib/imageUrl";
 import { markHomeMounted, shouldSkipHomeEntrance } from "../lib/bootHero";
 import DatePickerPopup from "./DatePickerPopup";
 import { impactHaptic, selectionHaptic } from "../lib/haptics";
-import { extractAirportCode, getIataCode, getSafetyStatus } from "../lib/airport";
+import { extractAirportCode, getIataCode } from "../lib/airport";
 import AirlineLogo from "./AirlineLogo";
 import FlightCard from "./FlightCard";
 import FlightTable from "./FlightTable";
 import DestinationCard from "./DestinationCard";
+import PhotoTile, { TileAction, splitTileTitle } from "./ui/PhotoTile";
 import FaqSection from "./FaqSection";
 import {
   IOS_EASE,
@@ -108,10 +108,12 @@ const DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/;
 // instead of the stored w=800 originals. `aspect` (height / width) matches each
 // object-cover slot's shape, so tall slots get a crop that covers them rather
 // than a landscape photo upscaled to fill the height.
-const IMG_POLAROID = { widths: [160, 280], sizes: "(min-width: 640px) 140px, 110px", aspect: 1 } as const;
-const IMG_HANDBOOK_RAIL = { widths: [400, 640, 820], sizes: "(min-width: 640px) 410px, 350px", aspect: 0.82 } as const;
-const IMG_HANDBOOK_GRID = { widths: [400, 640, 820], sizes: "(min-width: 768px) 33vw, 100vw", aspect: 0.82 } as const;
-const IMG_DEST_ROW = { widths: [160, 300], sizes: "(min-width: 640px) 144px, 128px", aspect: 1.5 } as const;
+// Photo tiles: hero / half tiles keep the photo's own ratio (object-cover
+// crops), rail tiles are portrait so they request a matching crop.
+const IMG_TILE_HERO = { widths: [480, 800, 1100], sizes: "(min-width: 768px) 50vw, 100vw" } as const;
+const IMG_TILE_HALF = { widths: [360, 640], sizes: "(min-width: 768px) 50vw, 50vw" } as const;
+const IMG_TILE_WIDE = { widths: [480, 800], sizes: "(min-width: 768px) 50vw, 100vw", aspect: 0.56 } as const;
+const IMG_TILE_RAIL = { widths: [300, 560], sizes: "(min-width: 640px) 270px, 240px", aspect: 1.3 } as const;
 
 type RoundTripLegView = "outbound" | "return";
 
@@ -167,7 +169,7 @@ const FEATURED_DESTINATIONS = [
     name: "日本",
     flag: "🇯🇵",
     image:
-      "https://images.unsplash.com/photo-1542051841857-5f90071e7989?w=600&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1528164344705-47542687000d?w=600&auto=format&fit=crop",
     description:
       "東亞島國，以獨特文化、精緻料理與多彩自然景觀聞名。從千年古剎到繁華都會，橫跨北海道到九州八大地域，每個角落都值得深度探索。",
     tags: ["文化", "美食", "自然"],
@@ -203,7 +205,7 @@ const FEATURED_DESTINATIONS = [
     name: "瑞士",
     flag: "🇨🇭",
     image:
-      "https://images.unsplash.com/photo-1502784444187-359ac186c5bb?w=600&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1561963693-3099f378e3fa?w=600&auto=format&fit=crop",
     description:
       "歐洲心臟，由 26 個州組成。阿爾卑斯山脈、瑞士高原與侏羅山構成壯麗地貌，精緻鐘錶工藝與多語言文化造就獨特魅力。",
     tags: ["阿爾卑斯", "精品", "自然"],
@@ -211,6 +213,13 @@ const FEATURED_DESTINATIONS = [
     guideUrl: "https://travel-guide-tw.github.io/%E7%91%9E%E5%A3%AB/",
   },
 ];
+
+const FEATURED_DESTINATION_EN: Record<string, string> = {
+  jp: "Japan",
+  np: "Nepal",
+  no: "Norway",
+  ch: "Switzerland",
+};
 
 const HomeTabContentFocusBlock = ({ children, containerRef, className }: { children: React.ReactNode, containerRef: React.RefObject<HTMLDivElement | null>, className?: string }) => {
     const { t } = useTranslation();
@@ -367,7 +376,7 @@ export default function HomeTab({
   const [destinationAlerts, setDestinationAlerts] = useState<any[]>([
     { name: "東京 Tokyo", code: "NRT", image: "https://images.unsplash.com/photo-1542051841857-5f90071e7989?auto=format&fit=crop&w=300&q=80", price: "登入後更新", health: "💡 可訂閱", advisory: "登入後開啟即時優惠與目的地警示。", tagColor: "bg-slate-50 text-slate-700 font-extrabold" },
     { name: "大阪 Osaka", code: "KIX", image: "https://images.unsplash.com/photo-1596240748549-6ec0f32d4c95?auto=format&fit=crop&w=300&q=80", price: "登入後更新", health: "💡 可訂閱", advisory: "登入後開啟即時優惠與目的地警示。", tagColor: "bg-slate-50 text-slate-700 font-extrabold" },
-    { name: "台北 Taipei", code: "TPE", image: "https://images.unsplash.com/photo-1503899036084-c55cdd92da26?auto=format&fit=crop&w=300&q=80", price: "登入後更新", health: "💡 可訂閱", advisory: "登入後開啟即時優惠與目的地警示。", tagColor: "bg-slate-50 text-slate-700 font-extrabold" },
+    { name: "台北 Taipei", code: "TPE", image: "https://images.unsplash.com/photo-1470004914212-05527e49370b?auto=format&fit=crop&w=300&q=80", price: "登入後更新", health: "💡 可訂閱", advisory: "登入後開啟即時優惠與目的地警示。", tagColor: "bg-slate-50 text-slate-700 font-extrabold" },
     { name: "倫敦 London", code: "LHR", image: "https://images.unsplash.com/photo-1513635269975-59663e0ac1ad?auto=format&fit=crop&w=300&q=80", price: "登入後更新", health: "💡 可訂閱", advisory: "登入後開啟即時優惠與目的地警示。", tagColor: "bg-slate-50 text-slate-700 font-extrabold" },
   ]);
 
@@ -2826,189 +2835,68 @@ export default function HomeTab({
                           <p className="text-[12px] font-bold text-slate-500 dark:text-slate-400">
                             {t('str_c0e005')}</p>
                         </div>
-                        <HorizontalScrollRail
-                          label={t('str_404151bd')}
-                          className="md:hidden"
-                          viewportClassName="-mx-1 px-1 pb-2"
-                          contentClassName="gap-3"
-                          controlsVisibilityClass="flex"
-                        >
+                        <div className="grid grid-cols-2 gap-3 md:grid-cols-4 md:grid-rows-2 md:gap-4">
                           {demoTemplates.map((handbook, index) => {
-                            return (
-                              <div
-                                key={handbook.id}
-                                onClick={() => {
+                            const isHero = index === 0;
+                            const [head, tail] = splitTileTitle(handbook.title);
+                            const blurb = handbook.title.includes("東京")
+                              ? "梅雨季最佳晴雨備案！由達人親研，不畏天氣，一次打包東京經典與潮牌地標。"
+                              : handbook.title.includes("大阪")
+                              ? "環球影城與美食的關西規劃。"
+                              : "免等待免登入！專為新朋友準備的起跑暖身路線，體驗共編與豐富工具。";
+                            const copyAction = (
+                              <TileAction
+                                solid
+                                className={isHero ? undefined : "px-2"}
+                                onClick={(e) => {
                                   impactHaptic([16]);
-                                  setActiveHandbook(handbook);
+                                  handleCopyExpertItinerary(e, handbook);
                                 }}
-                                className="relative overflow-hidden w-[320px] xs:w-[350px] sm:w-[410px] h-[255px] sm:h-[275px] shrink-0 rounded-[30px] flex flex-col justify-between cursor-pointer border border-slate-200 dark:border-white/10 shadow-md hover:shadow-xl transition-all group/demo ios-press"
                               >
-                                {/* Absolute Background Image */}
-                                <div className="absolute inset-0 z-0">
-                                  <img
-                                    {...responsiveImageProps(handbook.image, IMG_HANDBOOK_RAIL.widths, IMG_HANDBOOK_RAIL.sizes, IMG_HANDBOOK_RAIL.aspect)}
-                                    alt={handbook.title}
-                                    loading="lazy"
-                                    onError={(e) => {
-                                      (e.target as HTMLImageElement).onerror = null;
-                                      (e.target as HTMLImageElement).removeAttribute("srcset");
-                                      (e.target as HTMLImageElement).src = "https://images.unsplash.com/photo-1488646953014-85cb44e25828?w=400&q=60&auto=format&fit=crop";
-                                    }}
-                                    referrerPolicy="no-referrer"
-                                    className="h-full w-full object-cover transition-transform duration-750 group-hover/demo:scale-105"
-                                  />
-                                  <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-900/65 to-slate-950/25" />
-                                </div>
-
-                                {/* Top Overlays */}
-                                <div className="relative z-10 p-4 pb-0 flex items-start justify-between">
-                                  <div className="w-fit inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/15 backdrop-blur-md px-2.5 py-1 text-[9px] font-black uppercase tracking-[0.14em] text-white">
-                                    <Sparkles size={11} strokeWidth={2.6} className="text-purple-300" />
-                                    {t('str_3ae3b039')}</div>
-                                  
-                                  <div className="flex flex-col items-end gap-1">
-                                    <div className="flex gap-1">
-                                      <span className="rounded-md bg-slate-950/50 text-white border border-white/10 px-2 py-0.5 text-[9px] font-black backdrop-blur-md font-mono">
-                                        {getIataCode(handbook.title)}
-                                      </span>
-                                      <span className="rounded-md bg-slate-950/50 text-pink-300 border border-white/10 px-1.5 py-0.5 text-[8.5px] font-black backdrop-blur-md uppercase tracking-wider font-sans">
-                                        {handbook.days} Days
-                                      </span>
-                                    </div>
-                                    <span className="rounded-md bg-emerald-700/85 text-white px-1.5 py-0.5 text-[8.5px] font-black backdrop-blur-md uppercase tracking-wider">
-                                      {t('str_7f9d6ad7')}</span>
-                                  </div>
-                                </div>
-
-                                {/* Bottom Overlays */}
-                                <div className="relative z-10 p-5 pt-2 text-left text-white">
-                                  <h3 className="text-[14.5px] xs:text-[15.5px] font-black tracking-tight drop-shadow-md text-white mb-1.5 leading-snug line-clamp-2">
-                                    {handbook.title}
-                                  </h3>
-                                  <p className="text-[11px] leading-relaxed font-bold text-slate-200 drop-shadow-sm mb-3 line-clamp-2">
-                                    {handbook.title.includes("東京") 
-                                      ? "梅雨季最佳晴雨備案！由達人親研，不畏天氣，一次打包東京經典與潮牌地標。"
-                                      : handbook.title.includes("大阪")
-                                      ? "環球影城與美食的關西規劃。"
-                                      : "免等待免登入！專為新朋友準備的起跑暖身路線，體驗共編與豐富工具。"}
-                                  </p>
-
-                                  <div className="flex gap-2 border-t border-white/10 pt-3">
-                                    <button
-                                      type="button"
-                                      onClick={(e) => {
-                                        e.stopPropagation();
-                                        impactHaptic([16]);
-                                        handleCopyExpertItinerary(e, handbook);
-                                      }}
-                                      className="flex-1 flex items-center justify-center gap-1 py-1.5 rounded-full text-[10px] font-black transition-all bg-gradient-to-r from-purple-700 to-indigo-700 hover:from-purple-800 hover:to-indigo-800 text-white shadow-md ios-press"
-                                    >
-                                      <Copy size={11} />
-                                      {t('str_405d3e95')}</button>
-                                    <button
-                                      type="button"
-                                      onClick={(e) => {
-                                        e.stopPropagation();
-                                        impactHaptic([16]);
-                                        setActiveHandbook(handbook);
-                                      }}
-                                      className="flex-1 flex items-center justify-center gap-1 py-1.5 rounded-full text-[10px] font-black border border-white/20 text-white bg-white/10 backdrop-blur-md hover:bg-white/20 ios-press transition-all"
-                                    >
-                                      <Eye size={11} />
-                                      {t('str_4735b7ac')}</button>
-                                  </div>
-                                </div>
-                              </div>
+                                {isHero && <Copy size={13} strokeWidth={2.2} />}
+                                {t('str_405d3e95')}
+                              </TileAction>
                             );
-                          })}
-                        </HorizontalScrollRail>
-                        <div className="hidden gap-3 md:grid md:grid-cols-3">
-                          {demoTemplates.map((handbook) => {
                             return (
-                              <div
+                              <PhotoTile
                                 key={handbook.id}
-                                onClick={() => {
+                                size={isHero ? "hero" : "tile"}
+                                className={
+                                  isHero
+                                    ? "col-span-2 h-[310px] sm:h-[340px] md:row-span-2 md:h-auto md:min-h-[440px]"
+                                    : "h-[240px] md:col-span-2 md:h-auto md:min-h-[210px]"
+                                }
+                                image={handbook.image}
+                                imageAlt={handbook.title}
+                                imageSizing={isHero ? IMG_TILE_HERO : IMG_TILE_HALF}
+                                title={head}
+                                accent={tail}
+                                meta={[getIataCode(handbook.title), `${handbook.days} Days`, handbook.author].filter(Boolean).join(" · ")}
+                                description={isHero ? blurb : undefined}
+                                onOpen={() => {
                                   impactHaptic([16]);
                                   setActiveHandbook(handbook);
                                 }}
-                                className="relative overflow-hidden w-full h-[255px] sm:h-[275px] rounded-[30px] flex flex-col justify-between cursor-pointer border border-slate-200 dark:border-white/10 shadow-md hover:shadow-xl transition-all group/demo ios-press"
-                              >
-                                {/* Absolute Background Image */}
-                                <div className="absolute inset-0 z-0">
-                                  <img
-                                    {...responsiveImageProps(handbook.image, IMG_HANDBOOK_GRID.widths, IMG_HANDBOOK_GRID.sizes, IMG_HANDBOOK_GRID.aspect)}
-                                    alt={handbook.title}
-                                    loading="lazy"
-                                    onError={(e) => {
-                                      (e.target as HTMLImageElement).onerror = null;
-                                      (e.target as HTMLImageElement).removeAttribute("srcset");
-                                      (e.target as HTMLImageElement).src = "https://images.unsplash.com/photo-1488646953014-85cb44e25828?w=400&q=60&auto=format&fit=crop";
-                                    }}
-                                    referrerPolicy="no-referrer"
-                                    className="h-full w-full object-cover transition-transform duration-750 group-hover/demo:scale-105"
-                                  />
-                                  <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-900/65 to-slate-950/25" />
-                                </div>
-
-                                {/* Top Overlays */}
-                                <div className="relative z-10 p-4 pb-0 flex items-start justify-between">
-                                  <div className="w-fit inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/15 backdrop-blur-md px-2.5 py-1 text-[9px] font-black uppercase tracking-[0.14em] text-white">
-                                    <Sparkles size={11} strokeWidth={2.6} className="text-purple-300" />
-                                    {t('str_3ae3b039')}</div>
-                                  
-                                  <div className="flex flex-col items-end gap-1">
-                                    <div className="flex gap-1">
-                                      <span className="rounded-md bg-slate-950/50 text-white border border-white/10 px-2 py-0.5 text-[9px] font-black backdrop-blur-md font-mono">
-                                        {getIataCode(handbook.title)}
-                                      </span>
-                                      <span className="rounded-md bg-slate-950/50 text-pink-300 border border-white/10 px-1.5 py-0.5 text-[8.5px] font-black backdrop-blur-md uppercase tracking-wider font-sans">
-                                        {handbook.days} Days
-                                      </span>
-                                    </div>
-                                    <span className="rounded-md bg-emerald-700/85 text-white px-1.5 py-0.5 text-[8.5px] font-black backdrop-blur-md uppercase tracking-wider">
-                                      {t('str_7f9d6ad7')}</span>
-                                  </div>
-                                </div>
-
-                                {/* Bottom Overlays */}
-                                <div className="relative z-10 p-5 pt-2 text-left text-white">
-                                  <h3 className="text-[14.5px] xs:text-[15.5px] font-black tracking-tight drop-shadow-md text-white mb-1.5 leading-snug line-clamp-2">
-                                    {handbook.title}
-                                  </h3>
-                                  <p className="text-[11px] leading-relaxed font-bold text-slate-200 drop-shadow-sm mb-3">
-                                    {handbook.title.includes("東京") 
-                                      ? "梅雨季最佳晴雨備案！由達人親研，不畏天氣，一次打包東京經典與潮牌地標。"
-                                      : handbook.title.includes("大阪")
-                                      ? "環球影城與美食的關西規劃。"
-                                      : "免等待免登入！專為新朋友準備的起跑暖身路線，體驗共編與豐富工具。"}
-                                  </p>
-
-                                  <div className="flex gap-2 border-t border-white/10 pt-3">
-                                    <button
-                                      type="button"
-                                      onClick={(e) => {
-                                        e.stopPropagation();
-                                        impactHaptic([16]);
-                                        handleCopyExpertItinerary(e, handbook);
-                                      }}
-                                      className="flex-1 flex items-center justify-center gap-1 py-1.5 rounded-full text-[10px] font-black transition-all bg-gradient-to-r from-purple-700 to-indigo-700 hover:from-purple-800 hover:to-indigo-800 text-white shadow-md ios-press"
-                                    >
-                                      <Copy size={11} />
-                                      {t('str_405d3e95')}</button>
-                                    <button
-                                      type="button"
-                                      onClick={(e) => {
-                                        e.stopPropagation();
-                                        impactHaptic([16]);
-                                        setActiveHandbook(handbook);
-                                      }}
-                                      className="flex-1 flex items-center justify-center gap-1 py-1.5 rounded-full text-[10px] font-black border border-white/20 text-white bg-white/10 backdrop-blur-md hover:bg-white/20 ios-press transition-all"
-                                    >
-                                      <Eye size={11} />
-                                      {t('str_4735b7ac')}</button>
-                                  </div>
-                                </div>
-                              </div>
+                                openLabel={`${t('str_4735b7ac')}：${handbook.title}`}
+                                actions={
+                                  isHero ? (
+                                    <>
+                                      {copyAction}
+                                      <TileAction
+                                        onClick={() => {
+                                          impactHaptic([16]);
+                                          setActiveHandbook(handbook);
+                                        }}
+                                      >
+                                        <Eye size={13} strokeWidth={2.2} />
+                                        {t('str_4735b7ac')}
+                                      </TileAction>
+                                    </>
+                                  ) : (
+                                    copyAction
+                                  )
+                                }
+                              />
                             );
                           })}
                         </div>
@@ -3202,103 +3090,31 @@ export default function HomeTab({
                 label={t('str_74034a96')}
                 viewportClassName="w-full pb-6 -mx-6 px-6"
               >
-                  {communityTrips.map((trip, index) => {
-                    const isEven = index % 2 === 0;
-                    const cardBg = isEven
-                      ? "from-[#FCF9F2] to-[#FFF1EA] dark:from-slate-800 dark:to-slate-900"
-                      : "from-[#EEF2FC] to-[#E2E8F0] dark:from-slate-800/90 dark:to-slate-900/90";
-
-                    // Asymmetric Corners
-                    const cornerShape = index % 3 === 0
-                      ? "rounded-tl-[52px] rounded-br-[52px] rounded-tr-[20px] rounded-bl-[20px]"
-                      : index % 3 === 1
-                      ? "rounded-tr-[52px] rounded-bl-[52px] rounded-tl-[20px] rounded-br-[20px]"
-                      : "rounded-tl-[24px] rounded-tr-[54px] rounded-br-[24px] rounded-bl-[54px]";
-
-                    const polaroidRotation = index % 2 === 0 ? "rotate-[-3deg]" : "rotate-[2deg]";
-                    const tapeRotation = index % 2 === 0 ? "rotate-[3deg]" : "rotate-[-2deg]";
-
+                  {communityTrips.map((trip) => {
+                    const [head, tail] = splitTileTitle(trip.title || "");
                     return (
-                      <motion.div
+                      <PhotoTile
                         key={trip.id}
-                        className="w-[320px] xs:w-[360px] sm:w-[440px] md:w-[480px] shrink-0 group/trip"
-                      >
-                        <div
-                          onClick={(event) => {
-                            handleCloneTrip(event, trip);
-                          }}
-                          className={`relative overflow-hidden h-[245px] sm:h-[270px] ${cornerShape} flex flex-row items-stretch cursor-pointer border-[2px] border-slate-900/10 dark:border-white/10 bg-gradient-to-br ${cardBg} shadow-[4px_4px_0px_0px_rgba(15,23,42,0.05)] hover:shadow-[6px_6px_0px_0px_rgba(15,23,42,0.1)] hover:-translate-y-1 hover:border-slate-400 dark:hover:border-white/30 transition-all duration-300 p-4 sm:p-5`}
-                        >
-                          {/* Left Column: Polaroid Framed Image */}
-                          <div className="w-[105px] xs:w-[125px] sm:w-[145px] shrink-0 flex flex-col justify-start relative select-none">
-                            <div className={`w-full aspect-[4/5] sm:h-[185px] bg-white dark:bg-slate-800 p-2 sm:p-2.5 pb-6 sm:pb-8 rounded-[16px] shadow-md border border-slate-200/40 dark:border-slate-700 ${polaroidRotation} group-hover/trip:scale-102 transition-transform duration-300 flex flex-col`}>
-                              <div className="flex-1 w-full overflow-hidden bg-slate-100 dark:bg-slate-800 rounded-[10px] relative">
-                                <img
-                                  {...responsiveImageProps(trip.cover, IMG_POLAROID.widths, IMG_POLAROID.sizes, IMG_POLAROID.aspect)}
-                                  alt={trip.title}
-                                  onError={(e) => {
-                                    (e.target as HTMLImageElement).onerror = null;
-                                    (e.target as HTMLImageElement).removeAttribute("srcset");
-                                    (e.target as HTMLImageElement).src = "https://images.unsplash.com/photo-1488646953014-85cb44e25828?w=400&q=60&auto=format&fit=crop";
-                                  }}
-                                  loading="lazy"
-                                  className="h-full w-full object-cover"
-                                />
-                                <div className="absolute inset-0 bg-gradient-to-t from-black/20 via-transparent to-transparent" />
-                              </div>
-                              <div className="h-4 sm:h-5 mt-1 sm:mt-2 overflow-hidden flex items-center justify-center">
-                                <span className="font-mono text-[8.5px] sm:text-[9.5px] font-black tracking-widest text-slate-400 dark:text-slate-500 uppercase leading-none truncate">
-                                  {getIataCode(trip.destination) || "MEMO"}
-                                </span>
-                              </div>
-                            </div>
-                            <div className={`absolute top-[-8px] right-[4px] px-2.5 py-0.5 bg-yellow-100/90 dark:bg-yellow-950/95 border border-yellow-200/50 dark:border-yellow-905 text-yellow-800 dark:text-yellow-300 shadow-sm text-[8px] font-black uppercase tracking-widest leading-none ${tapeRotation} rounded-sm select-none`}>
-                              POSTCARD
-                            </div>
-                          </div>
-
-                          {/* Right Column: Custom Text & Badges */}
-                          <div className="flex-1 flex flex-col justify-between text-left pl-2 select-none">
-                            <div className="flex flex-col gap-1 items-start">
-                              <div className="flex items-center gap-1.5 flex-wrap">
-                                <div className="inline-flex items-center gap-1 rounded-full bg-slate-900 dark:bg-slate-100 px-2 py-0.5 text-[8px] font-extrabold uppercase tracking-wider text-white dark:text-slate-900 shadow-sm">
-                                  <Sparkles size={8} className="text-yellow-400 dark:text-yellow-500" />
-                                  {t('str_4057d75b')}</div>
-                                <span className="rounded bg-sky-100 dark:bg-sky-950 text-sky-800 dark:text-sky-300 px-1 py-0.5 text-[8px] font-black uppercase tracking-wider font-mono">
-                                  #{trip.destination || "台北"}
-                                </span>
-                              </div>
-                              <span className="text-[10px] font-black tracking-wider uppercase text-slate-400 dark:text-slate-500">
-                                by {trip.author || "Anonymous"}
-                              </span>
-                            </div>
-
-                            <div className="my-1.5 flex-1 flex flex-col justify-center">
-                              <h3 className="text-[13px] xs:text-[14px] sm:text-[15px] font-black tracking-tight text-slate-900 dark:text-white leading-snug line-clamp-2">
-                                {trip.title}
-                              </h3>
-                              <p className="text-[10.5px] line-clamp-2 sm:line-clamp-3 leading-relaxed font-bold text-slate-500 dark:text-slate-300 mt-0.5">
-                                {t('str_2cc6af8f')}{trip.forkCount ?? trip.likes ?? 0} {t('str_28c8e103')}</p>
-                            </div>
-
-                            <div className="flex items-center gap-1.5 mt-auto">
-                              <span className="rounded bg-emerald-500/10 dark:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 px-1.5 py-0.5 text-[8px] font-black uppercase tracking-wider whitespace-nowrap">
-                                💚 {getSafetyStatus(trip.destination)}
-                              </span>
-                              <button
-                                type="button"
-                                onClick={(event) => {
-                                  event.stopPropagation();
-                                  handleCloneTrip(event, trip);
-                                }}
-                                className="ml-auto flex items-center gap-1 px-3 py-1.5 sm:py-2 rounded-full text-[9px] font-black uppercase tracking-wider transition-all bg-slate-900 dark:bg-slate-100 hover:bg-slate-800 dark:hover:bg-slate-200 text-white dark:text-slate-950 shadow-md ios-press"
-                              >
-                                <Copy size={10} />
-                                {t('str_2a6dcb5f')}</button>
-                            </div>
-                          </div>
-                        </div>
-                      </motion.div>
+                        className="h-[320px] w-[240px] shrink-0 sm:h-[340px] sm:w-[270px]"
+                        image={trip.cover}
+                        imageAlt={trip.title}
+                        imageSizing={IMG_TILE_RAIL}
+                        title={head}
+                        accent={tail}
+                        meta={[getIataCode(trip.destination), trip.destination, trip.author || "Anonymous"].filter(Boolean).join(" · ")}
+                        description={`${t('str_2cc6af8f')}${trip.forkCount ?? trip.likes ?? 0} ${t('str_28c8e103')}`}
+                        onOpen={(event) => handleCloneTrip(event, trip)}
+                        openLabel={`${t('str_2a6dcb5f')}：${trip.title}`}
+                        actions={
+                          <TileAction
+                            solid
+                            onClick={(event) => handleCloneTrip(event, trip)}
+                          >
+                            <Copy size={13} strokeWidth={2.2} />
+                            {t('str_2a6dcb5f')}
+                          </TileAction>
+                        }
+                      />
                     );
                   })}
               </HorizontalScrollRail>
@@ -3325,68 +3141,38 @@ export default function HomeTab({
                 {destinationAlerts.map((dest) => {
                   const isWebPush = subscriptions.some(s => s.destination === dest.name && s.channel === 'web-push');
                   const isEmail = subscriptions.some(s => s.destination === dest.name && s.channel === 'email');
+                  const [head, tail] = splitTileTitle(dest.name);
 
                   return (
-                    <div key={dest.name} className="flex flex-row items-stretch w-[290px] xs:w-[325px] sm:w-[365px] shrink-0 rounded-[22px] border border-slate-100 dark:border-white/5 bg-slate-50/42 dark:bg-slate-900/30 overflow-hidden shadow-sm hover:shadow-md transition-all">
-                      <div className="relative w-28 xs:w-32 sm:w-36 shrink-0 overflow-hidden font-sans">
-                        <img
-                          {...responsiveImageProps(dest.image, IMG_DEST_ROW.widths, IMG_DEST_ROW.sizes, IMG_DEST_ROW.aspect)}
-                          alt={dest.name}
-                          loading="lazy"
-                          onError={(e) => {
-                            (e.target as HTMLImageElement).onerror = null;
-                            (e.target as HTMLImageElement).removeAttribute("srcset");
-                            (e.target as HTMLImageElement).src = "https://images.unsplash.com/photo-1488646953014-85cb44e25828?w=400&q=60&auto=format&fit=crop";
-                          }}
-                          referrerPolicy="no-referrer"
-                          className="h-full w-full object-cover"
-                        />
-                        <div className="absolute inset-0 bg-gradient-to-r from-transparent to-slate-900/40" />
-                        <div className="absolute left-2.5 top-2.5 flex flex-col gap-1.5 flex-wrap">
-                          <span className="rounded-md bg-slate-950/45 px-2 py-0.5 text-[9px] font-black text-white backdrop-blur-md font-mono">
-                            {dest.code}
-                          </span>
-                          <span className={`rounded-md px-1.5 py-0.5 text-[8.5px] font-black backdrop-blur-md ${dest.tagColor}`}>
-                            {dest.health}
-                          </span>
-                        </div>
-                        <div className="absolute bottom-2.5 left-2.5 text-white pr-2">
-                          <h3 className="font-extrabold text-[13.5px] leading-tight">{dest.name}</h3>
-                        </div>
-                      </div>
-                      
-                      <div className="p-3 flex-1 flex flex-col justify-between gap-2.5">
-                        <p className="text-[11.5px] leading-relaxed font-bold text-slate-500 dark:text-slate-400 text-left">
-                          {dest.advisory}
-                        </p>
-                        <div className="flex gap-2 border-t border-slate-100 dark:border-white/5 pt-2">
-                          <button
-                            type="button"
+                    <PhotoTile
+                      key={dest.name}
+                      className="h-[300px] w-[240px] shrink-0 sm:h-[320px] sm:w-[270px]"
+                      image={dest.image}
+                      imageAlt={dest.name}
+                      imageSizing={IMG_TILE_RAIL}
+                      title={head}
+                      accent={tail}
+                      meta={[dest.code, dest.health].filter(Boolean).join(" · ")}
+                      description={dest.advisory}
+                      actions={
+                        <>
+                          <TileAction
+                            active={isWebPush}
                             onClick={() => handleToggleSubscription(dest.name, 'web-push')}
-                            className={`flex-1 flex items-center justify-center gap-1 py-1.5 rounded-full text-[10px] font-black transition-all ${
-                              isWebPush
-                                ? "bg-pink-100 dark:bg-pink-950/40 text-pink-700 border border-pink-200"
-                                : "bg-white hover:bg-slate-100 text-slate-600 border border-slate-200"
-                            }`}
                           >
-                            <Bell size={11} className={isWebPush ? "text-pink-600" : ""} />
+                            <Bell size={13} strokeWidth={2.2} />
                             {isWebPush ? "已開啟" : "推送"}
-                          </button>
-                          <button
-                            type="button"
+                          </TileAction>
+                          <TileAction
+                            active={isEmail}
                             onClick={() => handleToggleSubscription(dest.name, 'email')}
-                            className={`flex-1 flex items-center justify-center gap-1 py-1.5 rounded-full text-[10px] font-black transition-all ${
-                              isEmail
-                                ? "bg-sky-100 dark:bg-sky-950/40 text-sky-700 border border-sky-200"
-                                : "bg-white hover:bg-slate-100 text-slate-600 border border-slate-200"
-                            }`}
                           >
-                            <Mail size={11} className={isEmail ? "text-sky-600" : ""} />
+                            <Mail size={13} strokeWidth={2.2} />
                             {isEmail ? "已設" : "Email"}
-                          </button>
-                        </div>
-                      </div>
-                    </div>
+                          </TileAction>
+                        </>
+                      }
+                    />
                   );
                 })}
               </HorizontalScrollRail>
@@ -3463,115 +3249,46 @@ export default function HomeTab({
               </span>
             </div>
 
-            <HorizontalScrollRail
-              label={t('str_11552810')}
-              viewportClassName="w-full pb-6 -mx-6 px-6"
-            >
-                {localizedFeaturedDestinations.map((dest, index) => {
-                  const isEven = index % 2 === 0;
-                  const cardBg = isEven
-                    ? "from-[#EAF5EC] to-[#E2F0EA] dark:from-slate-800 dark:to-slate-900"
-                    : "from-[#FFF5F2] to-[#FFEBE4] dark:from-slate-800 dark:to-indigo-950";
-
-                  // Alternate corners for asymmetrical organic look
-                  const cornerShape = index % 3 === 0
-                    ? "rounded-tr-[52px] rounded-bl-[52px] rounded-tl-[20px] rounded-br-[20px]"
-                    : index % 3 === 1
-                    ? "rounded-tl-[52px] rounded-br-[52px] rounded-tr-[20px] rounded-bl-[20px]"
-                    : "rounded-tl-[24px] rounded-tr-[54px] rounded-br-[24px] rounded-bl-[54px]";
-
-                  const polaroidRotation = index % 2 === 0 ? "rotate-[2.5deg]" : "rotate-[-3deg]";
-                  const tapeRotation = index % 2 === 0 ? "rotate-[-3deg]" : "rotate-[2deg]";
-
-                  return (
-                    <motion.div
-                      key={dest.id}
-                      className="w-[280px] xs:w-[320px] sm:w-[400px] md:w-[440px] shrink-0 group/dest"
-                    >
-                      <div
-                        onClick={() => {
-                          const g = getCountryGuide(dest.id);
-                          if (g) setActiveGuide(g);
-                        }}
-                        className={`relative overflow-hidden h-[210px] xs:h-[230px] sm:h-[270px] ${cornerShape} flex flex-row items-stretch cursor-pointer border-[2px] border-slate-900/10 dark:border-white/10 bg-gradient-to-br ${cardBg} shadow-[4px_4px_0px_0px_rgba(15,23,42,0.05)] hover:shadow-[6px_6px_0px_0px_rgba(15,23,42,0.1)] hover:-translate-y-1 hover:border-slate-400 dark:hover:border-white/30 transition-all duration-300 p-3 sm:p-5`}
-                      >
-                        {/* Left Column: Polaroid Framed Image */}
-                        <div className="w-[90px] xs:w-[110px] sm:w-[140px] shrink-0 flex flex-col justify-start relative select-none">
-                          <div className={`w-full aspect-[4/5] sm:h-[185px] bg-white dark:bg-slate-800 p-1.5 sm:p-2.5 pb-4 sm:pb-8 rounded-[12px] sm:rounded-[16px] shadow-md border border-slate-200/40 dark:border-slate-700 ${polaroidRotation} group-hover/dest:scale-102 transition-transform duration-300 flex flex-col`}>
-                            <div className="flex-1 w-full overflow-hidden bg-slate-100 dark:bg-slate-800 rounded-[10px] relative">
-                              <img
-                                {...responsiveImageProps(dest.image, IMG_POLAROID.widths, IMG_POLAROID.sizes, IMG_POLAROID.aspect)}
-                                alt={dest.name}
-                                onError={(e) => {
-                                  (e.target as HTMLImageElement).onerror = null;
-                                  (e.target as HTMLImageElement).removeAttribute("srcset");
-                                  (e.target as HTMLImageElement).src = "https://images.unsplash.com/photo-1488646953014-85cb44e25828?w=400&q=60&auto=format&fit=crop";
-                                }}
-                                loading="lazy"
-                                className="h-full w-full object-cover"
-                              />
-                              <div className="absolute inset-0 bg-gradient-to-t from-black/20 via-transparent to-transparent" />
-                            </div>
-                            <div className="h-4 sm:h-5 mt-1 sm:mt-2 overflow-hidden flex items-center justify-center">
-                              <span className="font-mono text-[8.5px] sm:text-[9.5px] font-black tracking-widest text-slate-400 dark:text-slate-500 uppercase leading-none truncate">
-                                {dest.name || "GUIDE"}
-                              </span>
-                            </div>
-                          </div>
-
-                          {/* Paper Tape Decorative Sticker */}
-                          <div className={`absolute top-[-8px] left-[4px] px-2.5 py-0.5 bg-emerald-100/90 dark:bg-emerald-950/95 border border-emerald-200/50 dark:border-emerald-905 text-emerald-800 dark:text-emerald-300 shadow-sm text-[8px] font-black uppercase tracking-widest leading-none ${tapeRotation} rounded-sm select-none`}>
-                            {getIataCode(dest.name) || "GUIDE"}
-                          </div>
-                        </div>
-
-                        {/* Right Column: Custom Info Details */}
-                        <div className="flex-1 flex flex-col justify-between text-left pl-2 select-none">
-                          <div className="flex flex-col gap-1 items-start">
-                            <div className="flex items-center gap-1.5 flex-wrap">
-                              <div className="inline-flex items-center gap-1 rounded-full bg-emerald-900 dark:bg-emerald-100 px-2.5 py-0.5 text-[8px] font-extrabold uppercase tracking-wider text-white dark:text-emerald-900 shadow-sm">
-                                <Sparkles size={8} className="text-yellow-400 dark:text-yellow-500" />
-                                {t('str_3adf062a')}</div>
-                              <span className="rounded bg-pink-100 dark:bg-pink-950 text-pink-800 dark:text-pink-300 px-1 py-0.5 text-[8.5px] font-black uppercase tracking-wider font-mono">
-                                #{dest.tags[0] || "漫遊"}
-                              </span>
-                            </div>
-                          </div>
-
-                          {/* Title & Description */}
-                          <div className="my-1.5 flex-1 flex flex-col justify-center">
-                            <div className="flex items-center gap-1.5 mb-1">
-                              <span className="text-xl leading-none drop-shadow-sm">{dest.flag}</span>
-                              <h3 className="text-[13.5px] xs:text-[14px] sm:text-[15.5px] font-black tracking-tight text-slate-900 dark:text-white leading-snug">
-                                {dest.name} {t('str_354a01b2')}</h3>
-                            </div>
-                            <p className="text-[11px] leading-relaxed font-bold text-slate-500 dark:text-slate-400 line-clamp-2 sm:line-clamp-3">
-                              {dest.description}
-                            </p>
-                          </div>
-
-                          <div className="flex items-center gap-1.5 mt-auto">
-                            <span className="rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-800 px-1.5 py-0.5 text-[8.5px] font-black uppercase tracking-wider whitespace-nowrap">
-                              {dest.highlights?.[0] || "🗺️ 精選行程"}
-                            </span>
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                const g = getCountryGuide(dest.id);
-                                if (g) setActiveGuide(g);
-                              }}
-                              className="ml-auto flex items-center gap-1 px-3 py-1.5 sm:py-2 rounded-full text-[9px] font-black uppercase tracking-wider transition-all bg-emerald-700 hover:bg-emerald-800 text-white shadow-md ios-press"
-                            >
-                              <ExternalLink size={10} />
-                              {t('str_4623bd5f')}</button>
-                          </div>
-                        </div>
-                      </div>
-                    </motion.div>
-                  );
-                })}
-            </HorizontalScrollRail>
+            <div className="grid grid-cols-2 gap-3 md:grid-cols-4 md:grid-rows-[repeat(2,minmax(230px,auto))] md:gap-4">
+              {localizedFeaturedDestinations.map((dest, index) => {
+                const layout = index === 0 ? "hero" : index === 3 ? "wide" : "half";
+                const englishName = FEATURED_DESTINATION_EN[dest.id];
+                const openGuide = () => {
+                  const g = getCountryGuide(dest.id);
+                  if (g) setActiveGuide(g);
+                };
+                return (
+                  <PhotoTile
+                    key={dest.id}
+                    size={layout === "hero" ? "hero" : "tile"}
+                    className={
+                      layout === "hero"
+                        ? "col-span-2 h-[330px] sm:h-[360px] md:row-span-2 md:h-auto"
+                        : layout === "wide"
+                        ? "col-span-2 h-[210px] md:h-auto"
+                        : "h-[240px] md:h-auto"
+                    }
+                    image={dest.image}
+                    imageAlt={dest.name}
+                    imageSizing={layout === "hero" ? IMG_TILE_HERO : layout === "wide" ? IMG_TILE_WIDE : IMG_TILE_HALF}
+                    title={dest.name}
+                    accent={englishName && englishName !== dest.name ? englishName : undefined}
+                    meta={dest.tags.slice(0, layout === "half" ? 2 : 3).join(" · ")}
+                    description={layout === "half" ? undefined : dest.description}
+                    descriptionLines={layout === "hero" ? 2 : 1}
+                    onOpen={openGuide}
+                    openLabel={`${t('str_4623bd5f')}：${dest.name}`}
+                    actions={
+                      layout === "half" ? undefined : (
+                        <TileAction solid onClick={openGuide} className="flex-none px-5">
+                          {t('str_4623bd5f')}
+                        </TileAction>
+                      )
+                    }
+                  />
+                );
+              })}
+            </div>
           </HomeTabContentFocusBlock>
 
           {/* Expert Handbooks Section */}
@@ -3586,112 +3303,45 @@ export default function HomeTab({
               label={t('str_7f35ed14')}
               viewportClassName="w-full pb-6 -mx-6 px-6"
             >
-                {localizedExpertHandbooks.map((handbook, index) => {
-                  const isEven = index % 2 === 0;
-                  const cardBg = isEven
-                    ? "from-[#F5F3FF] to-[#EDE9FE] dark:from-slate-800 dark:to-slate-900"
-                    : "from-[#FFF1EB] to-[#FFF9F5] dark:from-slate-800/90 dark:to-slate-900/95";
-
-                  // Asymmetrical corners
-                  const cornerShape = index % 3 === 0
-                    ? "rounded-tl-[52px] rounded-br-[52px] rounded-tr-[20px] rounded-bl-[20px]"
-                    : index % 3 === 1
-                    ? "rounded-tr-[52px] rounded-bl-[52px] rounded-tl-[20px] rounded-br-[20px]"
-                    : "rounded-tl-[24px] rounded-tr-[54px] rounded-br-[24px] rounded-bl-[54px]";
-
-                  const polaroidRotation = index % 2 === 0 ? "rotate-[-2.5deg]" : "rotate-[3deg]";
-                  const tapeRotation = index % 2 === 0 ? "rotate-[3deg]" : "rotate-[-2.5deg]";
-
+                <div
+                  aria-hidden
+                  className="relative flex h-[320px] w-[168px] shrink-0 flex-col justify-end overflow-hidden rounded-[28px] bg-[oklch(26%_0.032_52)] p-5 text-left shadow-[inset_0_1px_0_0_rgb(255_255_255/0.07)] sm:h-[340px] sm:w-[190px]"
+                >
+                  <div>
+                    <p className="font-serif text-[64px] font-normal leading-none tracking-[-0.02em] text-[oklch(90%_0.035_70)]">
+                      {localizedExpertHandbooks.length}
+                    </p>
+                    <p className="mt-3 text-[15px] font-semibold leading-snug text-white">
+                      {t('str_42d422a5')}
+                    </p>
+                    <p className="mt-1 text-[12px] leading-relaxed text-white/60">
+                      {t('str_c0e005')}
+                    </p>
+                  </div>
+                </div>
+                {localizedExpertHandbooks.map((handbook) => {
+                  const [head, tail] = splitTileTitle(handbook.title);
                   return (
-                    <motion.div
+                    <PhotoTile
                       key={handbook.id}
-                      className="w-[280px] xs:w-[320px] sm:w-[400px] md:w-[440px] shrink-0 group/handbook"
-                    >
-                      <div
-                        onClick={() => setActiveHandbook(handbook)}
-                        className={`relative overflow-hidden h-[210px] xs:h-[230px] sm:h-[270px] ${cornerShape} flex flex-row items-stretch cursor-pointer border-[2px] border-slate-900/10 dark:border-white/10 bg-gradient-to-br ${cardBg} shadow-[4px_4px_0px_0px_rgba(15,23,42,0.05)] hover:shadow-[6px_6px_0px_0px_rgba(15,23,42,0.1)] hover:-translate-y-1 hover:border-slate-400 dark:hover:border-white/30 transition-all duration-300 p-3 sm:p-5`}
-                      >
-                        {/* Left Column: Polaroid Framed Image */}
-                        <div className="w-[90px] xs:w-[110px] sm:w-[140px] shrink-0 flex flex-col justify-start relative select-none">
-                          <div className={`w-full aspect-[4/5] sm:h-[185px] bg-white dark:bg-slate-800 p-1.5 sm:p-2.5 pb-4 sm:pb-8 rounded-[12px] sm:rounded-[16px] shadow-md border border-slate-200/40 dark:border-slate-700 ${polaroidRotation} group-hover/handbook:scale-102 transition-transform duration-300 flex flex-col`}>
-                            <div className="flex-1 w-full overflow-hidden bg-slate-100 dark:bg-slate-800 rounded-[10px] relative">
-                              <img
-                                {...responsiveImageProps(handbook.image, IMG_POLAROID.widths, IMG_POLAROID.sizes, IMG_POLAROID.aspect)}
-                                alt={handbook.title}
-                                onError={(e) => {
-                                  (e.target as HTMLImageElement).onerror = null;
-                                  (e.target as HTMLImageElement).removeAttribute("srcset");
-                                  (e.target as HTMLImageElement).src = "https://images.unsplash.com/photo-1488646953014-85cb44e25828?w=400&q=60&auto=format&fit=crop";
-                                }}
-                                loading="lazy"
-                                className="h-full w-full object-cover"
-                              />
-                              <div className="absolute inset-0 bg-gradient-to-t from-black/20 via-transparent to-transparent" />
-                            </div>
-                            <div className="h-4 sm:h-5 mt-1 sm:mt-2 overflow-hidden flex items-center justify-center">
-                              <span className="font-mono text-[8.5px] sm:text-[9.5px] font-black tracking-widest text-slate-400 dark:text-slate-500 uppercase leading-none truncate">
-                                {handbook.days || 3} DAYS
-                              </span>
-                            </div>
-                          </div>
-
-                          {/* Paper Tape Decorative Sticker */}
-                          <div className={`absolute top-[-8px] right-[4px] px-2.5 py-0.5 bg-fuchsia-100/90 dark:bg-fuchsia-950/95 border border-fuchsia-200/50 dark:border-fuchsia-905 text-fuchsia-800 dark:text-fuchsia-300 shadow-sm text-[8px] font-black uppercase tracking-widest leading-none ${tapeRotation} rounded-sm select-none`}>
-                            {getIataCode(handbook.title) || "TRIP"}
-                          </div>
-                        </div>
-
-                        {/* Right Column: Custom Info Details */}
-                        <div className="flex-1 flex flex-col justify-between text-left pl-2 select-none">
-                          <div className="flex flex-col gap-1 items-start">
-                            <div className="flex items-center gap-1.5 flex-wrap">
-                              <div className="inline-flex items-center gap-1 rounded-full bg-purple-900 dark:bg-purple-100 px-2.5 py-0.5 text-[8px] font-extrabold uppercase tracking-wider text-white dark:text-purple-900 shadow-sm">
-                                <Sparkles size={8} className="text-yellow-400 dark:text-yellow-500" />
-                                {t('str_42d422a5')}</div>
-                              <span className="rounded bg-sky-100 dark:bg-sky-950 text-sky-800 dark:text-sky-300 px-1 py-0.5 text-[8.5px] font-black uppercase tracking-wider font-mono">
-                                #{handbook.tags[0] || "漫遊"}
-                              </span>
-                            </div>
-
-                            <span className="text-[10px] font-black tracking-wider uppercase text-slate-400 dark:text-slate-500">
-                              by {handbook.author}
-                            </span>
-                          </div>
-
-                          {/* Title & Description */}
-                          <div className="my-1.5 flex-1 flex flex-col justify-center">
-                            <h3 className="text-[13px] xs:text-[14.5px] sm:text-[15.5px] font-black tracking-tight text-slate-900 dark:text-white leading-snug line-clamp-2">
-                              {handbook.title}
-                            </h3>
-                            <p className="text-[11px] leading-relaxed font-bold text-slate-600 dark:text-slate-400 mt-1 line-clamp-2 sm:line-clamp-3">
-                              {t('str_27ea802b')}{handbook.tags.slice(0, 3).map((t) => `#${t}`).join(" ")}。
-                            </p>
-                          </div>
-
-                          <div className="flex items-center gap-1 mt-auto">
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                handleCopyExpertItinerary(e, handbook);
-                              }}
-                              className="flex-1 flex items-center justify-center gap-1 py-1.5 sm:py-2 rounded-full text-[9px] font-black uppercase tracking-wider transition-all bg-purple-700 dark:bg-purple-700 hover:bg-purple-800 dark:hover:bg-purple-800 text-white shadow-md ios-press"
-                            >
-                              <Copy size={10} />
-                              {t('str_405d3e95')}</button>
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                setActiveHandbook(handbook);
-                              }}
-                              className="flex-1 flex items-center justify-center gap-1 py-1.5 sm:py-2 rounded-full text-[9px] font-black uppercase tracking-wider border border-slate-400 dark:border-slate-700 text-slate-700 dark:text-slate-300 bg-white/45 dark:bg-slate-800/40 hover:bg-slate-50 dark:hover:bg-slate-900 ios-press transition-all"
-                            >
-                              {t('str_12f3ad')}</button>
-                          </div>
-                        </div>
-                      </div>
-                    </motion.div>
+                      className="h-[320px] w-[240px] shrink-0 sm:h-[340px] sm:w-[270px]"
+                      image={handbook.image}
+                      imageAlt={handbook.title}
+                      imageSizing={IMG_TILE_RAIL}
+                      title={head}
+                      accent={tail}
+                      meta={[getIataCode(handbook.title), `${handbook.days || 3} Days`, handbook.author].filter(Boolean).join(" · ")}
+                      description={handbook.tags.slice(0, 3).map((tag) => `#${tag}`).join("  ")}
+                      descriptionLines={1}
+                      onOpen={() => setActiveHandbook(handbook)}
+                      openLabel={`${t('str_12f3ad')}：${handbook.title}`}
+                      actions={
+                        <TileAction solid onClick={(e) => handleCopyExpertItinerary(e, handbook)}>
+                          <Copy size={13} strokeWidth={2.2} />
+                          {t('str_405d3e95')}
+                        </TileAction>
+                      }
+                    />
                   );
                 })}
             </HorizontalScrollRail>

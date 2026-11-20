@@ -9,15 +9,15 @@ const DESTINATION_IMAGES: Array<{ keywords: string[]; url: string }> = [
   },
   {
     keywords: ["太魯閣", "taroko", "花蓮", "hualien"],
-    url: "https://images.unsplash.com/photo-1580674684081-7617fbf3d745?w=800&auto=format&fit=crop",
+    url: "https://images.unsplash.com/photo-1723389078089-b6705d29b6d8?w=800&auto=format&fit=crop",
   },
   {
     keywords: ["日月潭", "sun moon lake"],
-    url: "https://images.unsplash.com/photo-1602173574767-37ac01994b2a?w=800&auto=format&fit=crop",
+    url: "https://images.unsplash.com/photo-1559467709-7bc252b5400a?w=800&auto=format&fit=crop",
   },
   {
     keywords: ["台南", "tainan"],
-    url: "https://images.unsplash.com/photo-1556075798-4825dfaaf498?w=800&auto=format&fit=crop",
+    url: "https://images.unsplash.com/photo-1674905503994-7bbf5fce52ab?w=800&auto=format&fit=crop",
   },
   {
     keywords: ["高雄", "kaohsiung"],
@@ -25,7 +25,7 @@ const DESTINATION_IMAGES: Array<{ keywords: string[]; url: string }> = [
   },
   {
     keywords: ["墾丁", "kenting"],
-    url: "https://images.unsplash.com/photo-1544551763-46a013bb70d5?w=800&auto=format&fit=crop",
+    url: "https://images.unsplash.com/photo-1664373968052-85f7d6d74ec7?w=800&auto=format&fit=crop",
   },
   {
     keywords: ["清境", "cingjing", "合歡", "hehuanshan"],
@@ -37,7 +37,7 @@ const DESTINATION_IMAGES: Array<{ keywords: string[]; url: string }> = [
   },
   {
     keywords: ["淡水", "tamsui"],
-    url: "https://images.unsplash.com/photo-1532274402911-5a369e4c4bb5?w=800&auto=format&fit=crop",
+    url: "https://images.unsplash.com/photo-1727313529821-4e9976a69e1d?w=800&auto=format&fit=crop",
   },
   {
     keywords: [
