@@ -1250,9 +1250,46 @@ export function parseJourneyResponses(
 // --single-process, so one context closing can take down a browser that other
 // scrapes are still using ("browser has been closed" -> 0 rows).
 
+// Browsers still shutting down. A new scrape waits briefly for them, so two
+// single-process Chromiums do not fight over the same small instance.
+const closingBrowsers = new Set<Promise<void>>();
+const CLOSE_TIMEOUT_MS = 5000;
+const WAIT_FOR_CLOSING_MS = 3000;
+
+/**
+ * Close without making the caller wait. On Vercel, closing a Chromium that
+ * rendered Trip.com can take longer than the whole request budget; awaiting
+ * it used to turn results that had already arrived into "0 rows".
+ */
+function closeInBackground(
+  context: playwrightCore.BrowserContext | undefined,
+  browser: playwrightCore.Browser | undefined,
+): void {
+  if (!context && !browser) return;
+  const startedAt = Date.now();
+  const closing: Promise<void> = Promise.race([
+    (async () => {
+      if (context) await context.close().catch(() => {});
+      if (browser) await browser.close().catch(() => {});
+    })(),
+    new Promise<void>((resolve) => setTimeout(resolve, CLOSE_TIMEOUT_MS)),
+  ]).then(() => {
+    const ms = Date.now() - startedAt;
+    if (ms >= CLOSE_TIMEOUT_MS) console.warn(`[tripParser] Browser close still pending after ${ms}ms; moving on.`);
+  });
+  closingBrowsers.add(closing);
+  void closing.finally(() => closingBrowsers.delete(closing));
+}
+
 function launchBrowser(): Promise<playwrightCore.Browser> {
   const isVercel = !!process.env.VERCEL;
   return (async () => {
+    if (closingBrowsers.size > 0) {
+      await Promise.race([
+        Promise.all([...closingBrowsers]),
+        new Promise((resolve) => setTimeout(resolve, WAIT_FOR_CLOSING_MS)),
+      ]);
+    }
     const executablePath = isVercel
       ? await (chromiumSparticuz as any).executablePath()
       : undefined;
@@ -1469,9 +1506,10 @@ export async function scrapeTripFlights(
   origin: string,
   destination: string,
   date: string,
-  opts: { maxFlights?: number; scrollCapMs?: number } = {},
+  opts: { maxFlights?: number; scrollCapMs?: number; signal?: AbortSignal } = {},
 ): Promise<FlightData[]> {
   const maxFlights = opts.maxFlights ?? MAX_FLIGHTS;
+  if (opts.signal?.aborted) return [];
   const originIATA = getIata(origin);
   const destIATA = getIata(destination);
   const url = `https://tw.trip.com/flights/${originIATA}-to-${destIATA}/tickets-${originIATA}-${destIATA}/?flighttype=ow&dcity=${originIATA}&acity=${destIATA}&ddate=${date}`;
@@ -1488,8 +1526,19 @@ export async function scrapeTripFlights(
 
   const parsedFromApi = () => parseJourneyResponses(capturedApiData, url, origin, destination, date, maxFlights);
 
+  // Past the caller's deadline: shut this browser down so it stops using the
+  // instance's CPU; the pending page calls then throw and we return [].
+  const onAbort = () => {
+    console.warn(`[tripParser] Aborted by caller after ${elapsed()}; closing browser.`);
+    closeInBackground(context, browser);
+    context = undefined;
+    browser = undefined;
+  };
+  opts.signal?.addEventListener('abort', onAbort, { once: true });
+
   try {
     browser = await launchBrowser();
+    if (opts.signal?.aborted) return [];
 
     // ── Context setup ─────────────────────────────────────────────────────
     context = await browser.newContext({
@@ -1512,11 +1561,14 @@ export async function scrapeTripFlights(
 
     const page = await context.newPage();
 
-    // Images, fonts and media are not needed and slow the page down a lot on a
-    // small serverless CPU.
-    await page.route('**/*', (route) =>
-      ['image', 'font', 'media'].includes(route.request().resourceType()) ? route.abort() : route.continue(),
-    );
+    // Flight data comes from API calls; images, fonts and media only cost CPU,
+    // which is scarce on a 1-vCPU function.
+    await page.route('**/*', (route) => {
+      const type = route.request().resourceType();
+      return type === 'image' || type === 'font' || type === 'media'
+        ? route.abort()
+        : route.continue();
+    });
 
     // ── Network interception ──────────────────────────────────────────────
     // Capture Trip.com's internal flight-search API responses
@@ -1583,9 +1635,11 @@ export async function scrapeTripFlights(
 
     // ── Wait for the first flight response ────────────────────────────────
     const gotFirst = await waitUntil(
-      () => parsedFromApi().length > 0,
+      // Stop polling as soon as the caller gives up, not at the full timeout.
+      () => parsedFromApi().length > 0 || Boolean(opts.signal?.aborted),
       isVercel ? 20000 : 30000,
     );
+    if (opts.signal?.aborted) return [];
     console.log(`[tripParser] First flight data ${gotFirst ? 'arrived' : 'did not arrive'} after ${elapsed()}.`);
 
     if (gotFirst) {
@@ -1674,8 +1728,8 @@ export async function scrapeTripFlights(
     console.warn('[tripParser] Scraper failed:', error?.message ?? error);
     return [];
   } finally {
-    if (context) await context.close().catch(() => {});
-    if (browser) await browser.close().catch(() => {});
+    opts.signal?.removeEventListener('abort', onAbort);
+    closeInBackground(context, browser);
   }
 }
 

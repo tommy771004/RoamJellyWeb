@@ -622,28 +622,44 @@ function toAirportCode(place: string): string | null {
 // Leave time for the OTA request before the hosted request deadline.
 const FLIGHT_SCRAPE_BUDGET_MS = process.env.VERCEL ? 35_000 : 50_000;
 
-/** Resolves to `fallback` if `work` has not settled within `ms`. */
-function withDeadline<T>(work: Promise<T>, ms: number, fallback: T, label: string): Promise<T> {
+/** Resolves to `fallback` if `work` has not settled within `ms`, then calls `onTimeout`. */
+function withDeadline<T>(work: Promise<T>, ms: number, fallback: T, label: string, onTimeout?: () => void): Promise<T> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   const deadline = new Promise<T>((resolve) => {
     timer = setTimeout(() => {
       console.warn(`[flights] ${label} exceeded ${ms / 1000}s; moving on.`);
+      onTimeout?.();
       resolve(fallback);
     }, ms);
   });
   return Promise.race([work, deadline]).finally(() => clearTimeout(timer));
 }
 
-async function fetchFlightOffers(from: string, to: string, date: string): Promise<SearchItem[] | null> {
+// Identical searches already running in this instance share one scrape
+// instead of each launching its own Chromium.
+const inFlightFlightOffers = new Map<string, Promise<SearchItem[] | null>>();
+
+function fetchFlightOffers(from: string, to: string, date: string): Promise<SearchItem[] | null> {
+  const key = `${from.toUpperCase()}|${to.toUpperCase()}|${date}`;
+  const running = inFlightFlightOffers.get(key);
+  if (running) return running;
+  const work = fetchFlightOffersUncached(from, to, date).finally(() => inFlightFlightOffers.delete(key));
+  inFlightFlightOffers.set(key, work);
+  return work;
+}
+
+async function fetchFlightOffersUncached(from: string, to: string, date: string): Promise<SearchItem[] | null> {
   // Use Trip.com Scraper as primary flight provider
   try {
     console.log(`Fetching flights from Trip.com scraper for ${from} -> ${to} on ${date}`);
     const startedAt = Date.now();
+    const abort = new AbortController();
     const scrapedFlights = await withDeadline(
-      scrapeTripFlights(from, to, date),
+      scrapeTripFlights(from, to, date, { signal: abort.signal }),
       FLIGHT_SCRAPE_BUDGET_MS,
       [],
       `Trip.com scrape ${from} -> ${to}`,
+      () => abort.abort(),
     );
     console.log(`[flights] Trip.com ${from} -> ${to}: ${scrapedFlights.length} rows in ${((Date.now() - startedAt) / 1000).toFixed(1)}s`);
     if (scrapedFlights && scrapedFlights.length > 0) {
