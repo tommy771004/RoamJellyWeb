@@ -1512,6 +1512,12 @@ export async function scrapeTripFlights(
 
     const page = await context.newPage();
 
+    // Images, fonts and media are not needed and slow the page down a lot on a
+    // small serverless CPU.
+    await page.route('**/*', (route) =>
+      ['image', 'font', 'media'].includes(route.request().resourceType()) ? route.abort() : route.continue(),
+    );
+
     // ── Network interception ──────────────────────────────────────────────
     // Capture Trip.com's internal flight-search API responses
     page.on('response', async (response: playwrightCore.Response) => {
@@ -1588,9 +1594,9 @@ export async function scrapeTripFlights(
       // timer. Stop at MAX_FLIGHTS, when nothing new arrives for a while, or
       // at the overall cap.
       const QUIET_MS = 2500;
-      const CAP_MS = opts.scrollCapMs ?? (isVercel ? 8000 : 12000);
+      const CAP_MS = opts.scrollCapMs ?? (isVercel ? 0 : 12000); // no scrolling on Vercel: the 35s budget is mostly spent waiting for the first data
       const scrollStart = Date.now();
-      await humanMouseMove(page, 350, 400, 900, 500);
+      if (CAP_MS > 0) await humanMouseMove(page, 350, 400, 900, 500);
       while (
         parsedFromApi().length < maxFlights &&
         Date.now() - lastCaptureAt < QUIET_MS &&
