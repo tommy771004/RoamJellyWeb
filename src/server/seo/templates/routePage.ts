@@ -266,6 +266,7 @@ export function buildRoutePage(data: RouteData): string {
     ...(facts ? { 'dateModified': facts.fetchedAt } : {}),
     'creator': { '@type': 'Organization', 'name': '果凍漫遊 RoamJelly', 'url': SITE_ORIGIN },
     'isAccessibleForFree': true,
+    'license': 'https://creativecommons.org/licenses/by/4.0/',
   })}</script>
   <script type="application/ld+json">${safeJsonLd({
     '@context': 'https://schema.org',

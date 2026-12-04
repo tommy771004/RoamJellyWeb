@@ -1,30 +1,57 @@
 User-agent: *
 Allow: /
 
-# AI search bots — explicitly allowed for indexing and citation
-User-agent: GPTBot
+# Kept in step with the Vercel Firewall bot settings:
+#   Bot Protection = Challenge (verified bots pass), AI Crawlers = Deny,
+#   AI Assistants = Log. Change both together.
+
+# AI search / assistant bots: allowed, so answers can cite and link to us
+User-agent: OAI-SearchBot
 Allow: /
 
 User-agent: ChatGPT-User
 Allow: /
 
+User-agent: Claude-SearchBot
+Allow: /
+
+User-agent: Claude-User
+Allow: /
+
 User-agent: PerplexityBot
 Allow: /
 
-User-agent: ClaudeBot
-Allow: /
-
-User-agent: anthropic-ai
-Allow: /
-
-User-agent: Google-Extended
+User-agent: Perplexity-User
 Allow: /
 
 User-agent: Bingbot
 Allow: /
 
-# Training-only crawlers — disallowed (search bots above are still permitted)
+# AI training crawlers and opt-out tokens: disallowed.
+# Google-Extended and Applebot-Extended are robots.txt-only tokens (no crawler
+# of their own), so the firewall cannot enforce them; this file is the only switch.
+User-agent: GPTBot
+Disallow: /
+
+User-agent: ClaudeBot
+Disallow: /
+
+User-agent: anthropic-ai
+Disallow: /
+
+User-agent: Google-Extended
+Disallow: /
+
+User-agent: Applebot-Extended
+Disallow: /
+
 User-agent: CCBot
+Disallow: /
+
+User-agent: Bytespider
+Disallow: /
+
+User-agent: meta-externalagent
 Disallow: /
 
 Sitemap: https://roam-jelly-web.vercel.app/sitemap.xml

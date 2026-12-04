@@ -90,6 +90,7 @@ import FlightTable from "./FlightTable";
 import DestinationCard from "./DestinationCard";
 import PhotoTile, { TileAction, splitTileTitle } from "./ui/PhotoTile";
 import FaqSection from "./FaqSection";
+import SeoExploreLinks from "./SeoExploreLinks";
 import {
   IOS_EASE,
   layoutIndicatorTransition,
@@ -3224,7 +3225,11 @@ export default function HomeTab({
                   );
                 })}
             </HorizontalScrollRail>
-          </HomeTabContentFocusBlock>        </div>
+          </HomeTabContentFocusBlock>
+
+          {/* Crawlable links to the server-rendered SEO pages */}
+          <SeoExploreLinks />
+        </div>
       </div>
 
       {activeGuide && (

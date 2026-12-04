@@ -145,7 +145,13 @@
     html, body, #root { height: 100%; display: flex; flex-direction: column; overflow: hidden; margin: 0; }
   </style>
   <body class="jelly-bg">
-    <div id="root"></div>
+    <!--
+      Crawlable links to the server-rendered SEO hubs, present in the raw HTML
+      so crawlers find them without running the bundle. React's createRoot
+      clears #root on first commit, so this never coexists with the app; the
+      rendered home page carries the same links in SeoExploreLinks.tsx.
+    -->
+    <div id="root"><nav aria-label="探索果凍漫遊" style="padding:16px;font-size:14px;line-height:2"><a href="/trips/">目的地旅遊行程</a> · <a href="/fly/">台北出發航線</a> · <a href="/airport/">機場交通</a> · <a href="/guide/">旅遊規劃指南</a></nav></div>
     <!--
       Static copy of the home hero (header bar, eyebrow, title), painted as soon
       as the CSS arrives instead of after the JS bundle runs. It is the page's
