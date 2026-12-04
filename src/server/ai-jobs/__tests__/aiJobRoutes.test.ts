@@ -147,3 +147,20 @@ test('route marks a newly created job failed when dispatch cannot start', async 
   assert.equal(payload.code, 'AI_WORKER_DISPATCH_FAILED');
   assert.equal(failedJobId, job.id);
 });
+
+test('async itinerary request passes bounded locked stops through to the job', () => {
+  const parsed = parseItineraryJobRequest({
+    tripId: 'trip-1',
+    destination: 'Kyoto',
+    planner: { days: 3 },
+    aiMode: {
+      mode: 'overwrite_all',
+      keepSpots: [{ day: 2, time: '09:00', title: '清水寺' }, { title: '' }, 'junk'],
+    },
+  });
+  assert.ok('value' in parsed);
+  assert.deepEqual(parsed.value.request.aiMode, {
+    mode: 'overwrite_all',
+    keepSpots: [{ day: 2, time: '09:00', title: '清水寺' }],
+  });
+});

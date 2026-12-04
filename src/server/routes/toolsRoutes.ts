@@ -37,6 +37,23 @@ export function registerToolsRoutes(app: Express, deps: ToolsRoutesDeps): void {
     res.json({ status: 'success' });
   });
 
+  app.post('/api/checklist/items', async (req, res) => {
+    const tripId = typeof req.body?.trip_id === 'string' ? req.body.trip_id : '';
+    const items: unknown = req.body?.items;
+    if (!tripId || !Array.isArray(items) || !items.length || items.length > 20 ||
+        items.some((item) => typeof item !== 'string' || !item.trim() || item.length > 200)) {
+      res.status(400).json({ message: 'Invalid checklist items' });
+      return;
+    }
+    if (!await ensureTripRole(req, res, tripId, 'editor')) return;
+    try {
+      await repo.appendChecklist(tripId, items.map((item: string) => item.trim()));
+      res.json({ status: 'success' });
+    } catch {
+      res.status(500).json({ message: 'Checklist write failed' });
+    }
+  });
+
   app.post('/api/ledger/expense', async (req, res) => {
     const { trip_id, title, amount, currency, payer, split_with } = req.body as {
       trip_id?: string;

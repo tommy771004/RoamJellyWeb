@@ -71,6 +71,7 @@ export function summarizeItineraryDiff(
       previousNode.transport_to_next,
       previousNode.image_url,
       previousNode.is_visited,
+      previousNode.is_locked,
     ].join("|");
 
     const nextSignature = [
@@ -82,6 +83,7 @@ export function summarizeItineraryDiff(
       nextNode.transport_to_next,
       nextNode.image_url,
       nextNode.is_visited,
+      nextNode.is_locked,
     ].join("|");
 
     if (previousSignature !== nextSignature) {

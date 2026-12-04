@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useId, useMemo } from "react";
 import { createPortal } from "react-dom";
 import { motion, AnimatePresence, Reorder, useDragControls } from "motion/react";
-import { Calendar, CheckCircle2, Clock, ExternalLink, GripVertical, Image as ImageIcon, Instagram, Link, Loader2, MapPin, Navigation2, Pencil, Plane, RefreshCw, Sparkles, Trash2, X, ZoomIn } from "lucide-react";
+import { Calendar, CheckCircle2, Clock, ExternalLink, GripVertical, Image as ImageIcon, Instagram, Link, Loader2, Lock, LockOpen, MapPin, Navigation2, Pencil, Plane, RefreshCw, Sparkles, Trash2, X, ZoomIn } from "lucide-react";
 import type { ItineraryNode, ItineraryAttachment, FavoriteSpot } from "../../types/workflow";
 import { useTypewriter } from "../../lib/useTypewriter";
 import GlassCard from "../GlassCard";
@@ -17,9 +17,10 @@ import { normalizeClockInput } from "../../lib/itineraryText";
 import { getFlightRouteSummary } from "../../lib/flightFormat";
 import { getTravelFactBookingLabel, getTravelFactRedirectPayload } from "../../lib/travelFact";
 import { impactHaptic, selectionHaptic } from "../../lib/haptics";
-import { geocodeSpot, fetchSpotEnrichment, regenerateItinerarySpot } from "../../lib/workflowApi";
+import { geocodeSpot, fetchSpotEnrichment, regenerateItinerarySpot, RegenerateSpotError } from "../../lib/workflowApi";
 import { useAppStore } from "../../store/useAppStore";
 import { useTripFactsStore } from "../../store/useTripFactsStore";
+import { REGENERATE_REASON_KEYS } from "../../lib/regenerateReasons";
 import { getModalMotion, getOverlayTransition, SPRING_SMOOTH, SPRING_SNAPPY, SPRING_BOUNCY, pressableSurfaceClass, subtlePressableClass, raisedHoverClass } from "../../lib/motionTokens";
 import { useModalAccessibility } from "../../lib/useModalAccessibility";
 import { useTranslation } from "react-i18next";
@@ -74,6 +75,12 @@ const ItineraryListItem = React.memo(
     const { t } = useTranslation();
     const [isEditing, setIsEditing] = useState(false);
     const [regenerating, setRegenerating] = useState(false);
+    const [showRegeneratePanel, setShowRegeneratePanel] = useState(false);
+    const [regenerateReasons, setRegenerateReasons] = useState<string[]>([]);
+    const [regenerateNote, setRegenerateNote] = useState("");
+    // Places already swapped out of this stop, so AI never offers them again.
+    const [rejectedTitles, setRejectedTitles] = useState<string[]>([]);
+    const regeneratePanelId = useId();
     const [isTitleExpanded, setIsTitleExpanded] = useState(false);
     const [editTitle, setEditTitle] = useState(item.title);
     const [editDate, setEditDate] = useState(
@@ -298,10 +305,19 @@ const ItineraryListItem = React.memo(
     const handleRegenerate = async () => {
       if (!tripId || !destination) return;
       setRegenerating(true);
+      const reason = [
+        ...regenerateReasons.map((key) => t(`itinerary_regenerate.reason_${key}`)),
+        regenerateNote.trim(),
+      ]
+        .filter(Boolean)
+        .join("、");
+      // `description` holds the old AI note unless the user rewrote it; only
+      // pass what the user wrote so AI does not anchor on the old place.
+      const userNotes =
+        item.notes ||
+        (item.description && item.description !== item.ai_note ? item.description : undefined);
+      const nextRejected = Array.from(new Set([...rejectedTitles, item.title]));
       try {
-        const travelFactsContext = facts
-          .map((fact) => `[ID: ${fact.id}] ${fact.factType} - ${fact.title}`)
-          .join("\n");
         const newNode = await regenerateItinerarySpot({
           trip_id: tripId,
           node_id: item.node_id,
@@ -311,23 +327,12 @@ const ItineraryListItem = React.memo(
           current_time: item.time,
           current_title: item.title,
           current_category: item.category,
-          notes: item.description || item.notes,
+          notes: userNotes,
+          reason: reason || undefined,
+          reason_keys: regenerateReasons,
+          has_custom_reason: regenerateNote.trim().length > 0,
+          rejected_titles: nextRejected,
           preserve_time_window: true,
-          previous_node: previousItem
-            ? {
-                time: previousItem.time,
-                title: previousItem.title,
-                category: previousItem.category,
-              }
-            : undefined,
-          next_node: nextItem
-            ? {
-                time: nextItem.time,
-                title: nextItem.title,
-                category: nextItem.category,
-              }
-            : undefined,
-          travel_facts_context: travelFactsContext,
         });
         const { ai_note, intensity, ...restNode } = newNode as any;
 
@@ -339,6 +344,7 @@ const ItineraryListItem = React.memo(
           } catch (e) {}
         }
 
+        const previousSnapshot = { ...item };
         onUpdate({
           ...item,
           ...restNode,
@@ -355,10 +361,31 @@ const ItineraryListItem = React.memo(
             item.timestamp,
         });
 
-        useAppStore.getState().showToast?.(t("itinerary_feedback.regenerated"), "success");
+        setRejectedTitles(nextRejected);
+        setShowRegeneratePanel(false);
+        setRegenerateReasons([]);
+        setRegenerateNote("");
+        useAppStore.getState().showToast?.(t("itinerary_feedback.regenerated"), "success", {
+          actionLabel: t("itinerary_feedback.undo"),
+          onAction: () => {
+            onUpdate(previousSnapshot);
+            // The restored stop is wanted again; let AI offer it in later swaps.
+            setRejectedTitles((prev) => prev.filter((title) => title !== previousSnapshot.title));
+            useAppStore.getState().showToast?.(t("itinerary_feedback.undo_done"), "success");
+          },
+          persistent: true,
+        });
       } catch (err) {
         console.error("Regenerate failed:", err);
-        useAppStore.getState().showToast?.(t("itinerary_feedback.regenerate_failed"), "warning");
+        const code = err instanceof RegenerateSpotError ? err.code : undefined;
+        useAppStore.getState().showToast?.(
+          code === "NO_ALTERNATIVE"
+            ? t("itinerary_feedback.regenerate_no_alternative")
+            : code === "RATE_LIMITED"
+              ? t("itinerary_feedback.ai_rate_limited")
+              : t("itinerary_feedback.regenerate_failed"),
+          "warning",
+        );
       } finally {
         setRegenerating(false);
       }
@@ -584,6 +611,24 @@ const ItineraryListItem = React.memo(
                     )}
                     {item.is_visited ? t("itinerary_card.visited") : t("itinerary_card.not_visited")}
                   </button>
+                  {!isOffline && (
+                    <button
+                      type="button"
+                      aria-pressed={Boolean(item.is_locked)}
+                      aria-label={item.is_locked ? t("itinerary_card.unlock") : t("itinerary_card.lock")}
+                      title={t("itinerary_card.lock_hint")}
+                      disabled={Boolean(collaboratingLock)}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        if (item.is_locked) setShowRegeneratePanel(false);
+                        onUpdate({ ...item, is_locked: !item.is_locked });
+                      }}
+                      className={`flex min-h-7 items-center gap-1 px-2 py-1 rounded-full text-xs font-semibold tracking-normal transition-all border disabled:opacity-40 ${item.is_locked ? "bg-amber-50 text-amber-800 border-amber-300" : "bg-slate-50 text-slate-500 border-slate-200 hover:bg-slate-100"}`}
+                    >
+                      {item.is_locked ? <Lock size={12} aria-hidden="true" /> : <LockOpen size={12} aria-hidden="true" />}
+                      {item.is_locked ? t("itinerary_card.locked") : t("itinerary_card.lock")}
+                    </button>
+                  )}
                   {item.category === "flight" && (
                     <span className="text-[7px] sm:text-[8px] font-black uppercase tracking-[0.15em] text-indigo-500 flex items-center gap-1 animate-pulse">
                       <div className="w-1 h-1 rounded-full bg-indigo-500" />
@@ -654,10 +699,12 @@ const ItineraryListItem = React.memo(
                       type="button"
                       onClick={(e) => {
                         e.stopPropagation();
-                        if (collaboratingLock) return;
-                        void handleRegenerate();
+                        if (collaboratingLock || item.is_locked) return;
+                        setShowRegeneratePanel((open) => !open);
                       }}
-                      disabled={Boolean(collaboratingLock) || regenerating}
+                      aria-expanded={showRegeneratePanel}
+                      aria-controls={regeneratePanelId}
+                      disabled={Boolean(collaboratingLock) || regenerating || Boolean(item.is_locked)}
                       className="w-11 h-11 rounded-full bg-gradient-to-tr from-fuchsia-600/10 via-pink-500/5 to-white/90 border border-fuchsia-200/80 flex items-center justify-center text-fuchsia-700 hover:from-fuchsia-700 hover:to-pink-600 hover:text-white hover:border-transparent hover:shadow-lg hover:shadow-fuchsia-200/40 transition-all duration-300 ios-press disabled:opacity-40 disabled:cursor-not-allowed transform-gpu animate-none"
                       title={t("itinerary_card.regenerate")}
                       aria-label={t("itinerary_card.regenerate")}
@@ -710,6 +757,74 @@ const ItineraryListItem = React.memo(
                   </>
                 )}
               </div>
+
+              {showRegeneratePanel && !isOffline && !item.is_locked && (
+                <div
+                  id={regeneratePanelId}
+                  role="group"
+                  aria-label={t("itinerary_regenerate.title", { title: item.title })}
+                  onClick={(e) => e.stopPropagation()}
+                  className="mb-2 sm:mb-2.5 rounded-[18px] border border-fuchsia-200/80 bg-fuchsia-50/60 px-3 py-3"
+                >
+                  <p className="text-sm font-bold text-slate-800">
+                    {t("itinerary_regenerate.title", { title: item.title })}
+                  </p>
+                  <p className="mt-0.5 text-xs leading-5 text-slate-500">
+                    {t("itinerary_regenerate.hint")}
+                  </p>
+                  <div className="mt-2 flex flex-wrap gap-1.5">
+                    {REGENERATE_REASON_KEYS.map((key) => {
+                      const selected = regenerateReasons.includes(key);
+                      return (
+                        <button
+                          key={key}
+                          type="button"
+                          aria-pressed={selected}
+                          onClick={() =>
+                            setRegenerateReasons((prev) =>
+                              selected ? prev.filter((k) => k !== key) : [...prev, key],
+                            )
+                          }
+                          className={`min-h-9 rounded-full border px-3 text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fuchsia-400 ${selected ? "border-fuchsia-500 bg-fuchsia-600 text-white" : "border-fuchsia-200 bg-white text-fuchsia-800 hover:bg-fuchsia-100"}`}
+                        >
+                          {t(`itinerary_regenerate.reason_${key}`)}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <input
+                    type="text"
+                    value={regenerateNote}
+                    maxLength={80}
+                    onChange={(e) => setRegenerateNote(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" && !regenerating) void handleRegenerate();
+                    }}
+                    placeholder={t("itinerary_regenerate.note_placeholder")}
+                    aria-label={t("itinerary_regenerate.note_label")}
+                    className="mt-2 w-full min-h-10 rounded-[12px] border border-fuchsia-200 bg-white px-3 text-sm text-slate-800 outline-none focus:ring-2 focus:ring-fuchsia-300"
+                  />
+                  <div className="mt-2 flex justify-end gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setShowRegeneratePanel(false)}
+                      className="min-h-10 rounded-full px-4 text-sm font-bold text-slate-600 hover:bg-white/80"
+                    >
+                      {t("itinerary_regenerate.cancel")}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void handleRegenerate()}
+                      disabled={regenerating}
+                      aria-busy={regenerating}
+                      className="min-h-10 inline-flex items-center gap-1.5 rounded-full bg-fuchsia-700 px-4 text-sm font-bold text-white hover:bg-fuchsia-800 disabled:opacity-50"
+                    >
+                      {regenerating ? <Loader2 size={14} className="animate-spin" /> : <RefreshCw size={14} strokeWidth={2.75} />}
+                      {t("itinerary_regenerate.submit")}
+                    </button>
+                  </div>
+                </div>
+              )}
 
               {item.image_url ? (
                 <div className="relative mb-2 sm:mb-2.5 rounded-[12px] sm:rounded-[16px] overflow-hidden shadow-md group/img bg-slate-100 dark:bg-slate-800">
@@ -829,13 +944,13 @@ const ItineraryListItem = React.memo(
               {detailCopy ? (
                 <CollapsibleNotes text={detailCopy} label={t("itinerary_card.notes")} />
               ) : (
-                <div className="editorial-card-soft mt-2 rounded-[20px] px-3.5 py-3">
-                  <p className="mb-1 text-xs font-semibold tracking-normal text-slate-500 dark:text-slate-400">
+                <div className="editorial-card-soft mt-2 flex min-h-10 items-center gap-2 rounded-[16px] px-3.5 py-2">
+                  <span className="shrink-0 text-xs font-semibold tracking-normal text-slate-500 dark:text-slate-400">
                     {t("itinerary_card.notes")}
-                  </p>
-                  <p className="text-sm font-medium text-slate-500 opacity-80 transition-opacity leading-6">
+                  </span>
+                  <span className="min-w-0 flex-1 truncate text-sm font-medium text-slate-500 opacity-80">
                     {t("itinerary_card.empty_notes")}
-                  </p>
+                  </span>
                 </div>
               )}
 

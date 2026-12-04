@@ -7,6 +7,8 @@ export interface SearchItem {
   price: number;
   affiliate_url: string;
   bookingUrl?: string;
+  quoteSource?: string;
+  quotedAt?: string;
   type?: 'flight' | 'ticket' | 'other';
   tripType?: 'oneway' | 'roundtrip';
   legType?: 'outbound' | 'return';
@@ -60,13 +62,23 @@ export interface TripSummary {
   destination: string;
 }
 
+export interface DailyWeather {
+  date: string;
+  temp_min: number;
+  temp_max: number;
+  rain_prob: number;
+  weather_code: number;
+}
+
 export interface WeatherData {
+  timezone?: string;
+  fetchedAt?: string;
   temp_current: number;
   temp_min: number;
   temp_max: number;
   rain_prob: number;
   weather_code?: number;
-  daily?: any[];
+  daily?: DailyWeather[];
 }
 
 export type ChecklistCategory = 'documents' | 'electronics' | 'clothing' | 'toiletries' | 'other';
@@ -132,6 +144,8 @@ export interface ItineraryNode {
   ai_note?: string;
   intensity?: 'chill' | 'moderate' | 'hardcore';
   is_visited?: boolean;
+  /** Pinned by the user: AI re-planning keeps this stop. */
+  is_locked?: boolean;
   notes?: string;
   source: 'local' | 'remote';
   lat?: number;
@@ -156,6 +170,8 @@ export interface ItineraryNodePatchChanges {
   ai_note?: string | null;
   intensity?: ItineraryNode['intensity'] | null;
   is_visited?: boolean;
+  /** Pinned by the user: AI re-planning keeps this stop. */
+  is_locked?: boolean;
   lat?: number | null;
   lng?: number | null;
   transport_to_next?: string;

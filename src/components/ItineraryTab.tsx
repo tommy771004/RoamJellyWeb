@@ -4,6 +4,7 @@ import React, {
   Suspense,
   lazy,
   useEffect,
+  useCallback,
   useId,
   useMemo,
   useRef,
@@ -153,7 +154,15 @@ import {
 import { SheetGrabHandle, useSheetDismiss } from "../lib/useSheetDismiss";
 
 // Split itinerary components
-import CollapsibleNotes from "./itinerary/CollapsibleNotes";
+import {
+  FALLBACK_ITINERARY_TITLE,
+  dayReplanMode,
+  dropLockedDuplicates,
+  mergePartialReplan,
+  resolveReplaceIds,
+  splitDayForReplan,
+  toSpotRef,
+} from "../lib/dayReplan";
 import SelectedNodeTransportDetails from "./itinerary/SelectedNodeTransportDetails";
 import CalendarView from "./itinerary/CalendarView";
 import QuickExpenseModal from "./itinerary/QuickExpenseModal";
@@ -362,6 +371,14 @@ export default function ItineraryTab() {
     aiResult,
     setActiveTab,
   } = useAppStore();
+
+  const assistantItinerary = useAppStore((state) => state.assistantItinerary);
+  useEffect(() => {
+    if (!assistantItinerary || assistantItinerary.tripId !== activeTripId) return;
+    setSelectedDay(assistantItinerary.day);
+    setViewMode(assistantItinerary.map ? "map" : "list");
+    useAppStore.setState({ assistantItinerary: undefined });
+  }, [assistantItinerary, activeTripId]);
 
   useEffect(() => {
     if (!isGuestAuth) {
@@ -1162,6 +1179,57 @@ export default function ItineraryTab() {
     [nodes, safeSelectedDay],
   );
 
+  // Stops the user marked "換掉" for single-day / range AI re-planning. Not persisted.
+  const [dayReplaceIds, setDayReplaceIds] = useState<Set<string>>(() => new Set());
+  useEffect(() => {
+    setDayReplaceIds(new Set());
+  }, [aiGenerateMode, safeSelectedDay, rangeStartDay, rangeEndDay, activeTripId]);
+  const replanCandidateNodes = useMemo(() => {
+    if (aiGenerateMode === "selected_day") return selectedDayNodes;
+    if (aiGenerateMode === "generate_for_selected_days") {
+      return sortNodesForDisplay(
+        nodes
+          .filter((node: ItineraryNode) => node.day >= rangeStartDay && node.day <= rangeEndDay)
+          .map((node: ItineraryNode) => withAutoCategoryIcon(node)),
+      );
+    }
+    return [] as ItineraryNode[];
+  }, [aiGenerateMode, selectedDayNodes, nodes, rangeStartDay, rangeEndDay]);
+  const dayReplanSplit = useMemo(
+    () => splitDayForReplan(replanCandidateNodes, resolveReplaceIds(replanCandidateNodes, dayReplaceIds)),
+    [replanCandidateNodes, dayReplaceIds],
+  );
+  const [replanScopeLoading, setReplanScopeLoading] = useState(false);
+  useEffect(() => {
+    if (!showPlanner || aiGenerateMode === "selected_day") return;
+    const scope: number[] | "all" =
+      aiGenerateMode === "generate_for_selected_days"
+        ? Array.from({ length: Math.max(0, rangeEndDay - rangeStartDay + 1) }, (_, i) => rangeStartDay + i)
+        : "all";
+    let cancelled = false;
+    setReplanScopeLoading(true);
+    // ensureDaysLoaded is declared further down; effects run after render, so it exists here.
+    ensureDaysLoaded(scope)
+      .catch(() => {
+        if (!cancelled) showToast(t("itinerary_feedback.replan_scope_load_failed"), "warning");
+      })
+      .finally(() => {
+        if (!cancelled) setReplanScopeLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [showPlanner, aiGenerateMode, rangeStartDay, rangeEndDay, activeTripId]);
+
+  const toggleDayReplace = useCallback((nodeId: string) => {
+    setDayReplaceIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(nodeId)) next.delete(nodeId);
+      else next.add(nodeId);
+      return next;
+    });
+  }, []);
+
   useEffect(() => {
     const loadSelectedDay = async () => {
       if (!activeTripId || isOffline || loadedDays.includes(safeSelectedDay))
@@ -1613,6 +1681,73 @@ export default function ItineraryTab() {
     }
   };
 
+  /**
+   * Days load lazily (only the ones the user opened). Before AI re-plans a
+   * range or the whole trip, pull in the missing days so nothing old is left
+   * behind and locked stops are known. Returns the store's full node list.
+   */
+  const ensureDaysLoaded = async (scope: number[] | "all"): Promise<ItineraryNode[]> => {
+    const currentNodes = () => useItineraryStore.getState().nodes as ItineraryNode[];
+    if (!activeTripId || isOffline) return currentNodes();
+    const wanted = scope === "all" ? Array.from({ length: totalDays }, (_, i) => i + 1) : scope;
+    if (wanted.every((day) => loadedDays.includes(day))) return currentNodes();
+
+    const result = await fetchItinerary(activeTripId);
+    if (!Array.isArray(result)) throw new Error("ITINERARY_LOAD_FAILED");
+    const assigned: ItineraryNode[] = assignDaysBasedOnTimeAndOrder(
+      result,
+      tripInfo?.startDate || "2026-06-15",
+    );
+    const fetchedDays = scope === "all" ? assigned.map((node) => node.day) : [];
+    const missing = Array.from(new Set([...wanted, ...fetchedDays])).filter(
+      (day) => !loadedDays.includes(day),
+    );
+    for (const day of missing) {
+      replaceDayNodes(day, assigned.filter((node) => node.day === day));
+    }
+    setLoadedDays((prev: number[]) =>
+      Array.from(new Set([...prev, ...missing])).sort((a, b) => a - b),
+    );
+    return currentNodes();
+  };
+
+  /** Add nodes locally and sync them over both socket and HTTP; rolls back any that fail. */
+  const addNodesWithSync = (targetNodes: ItineraryNode[], tripId: string) =>
+    targetNodes.map((node) => {
+      const normalized = withAutoCategoryIcon(node);
+      addNode(normalized);
+      const payload: SyncItineraryPayload = {
+        trip_id: tripId,
+        action: "add_node",
+        payload: normalized,
+      };
+      socketRef.current?.emit("sync_itinerary", payload);
+      void syncItinerary(payload).catch(() => {
+        removeNode(normalized.node_id);
+        setTip("部分 AI 行程同步失敗，未儲存項目已還原。");
+        setTimeout(() => setTip(""), 2500);
+      });
+      return normalized;
+    });
+
+  /** Undo one AI re-plan: drop what it added (if still there) and restore what it removed. */
+  const undoAiReplan = async (
+    added: ItineraryNode[],
+    removed: ItineraryNode[],
+    tripId: string,
+  ) => {
+    if (useAppStore.getState().activeTripId !== tripId) return;
+    const currentIds = new Set(
+      useItineraryStore.getState().nodes.map((node: ItineraryNode) => node.node_id),
+    );
+    await removeNodesBatch(added.filter((node) => currentIds.has(node.node_id)));
+    addNodesWithSync(
+      removed.filter((node) => !currentIds.has(node.node_id)),
+      tripId,
+    );
+    showToast(t("itinerary_feedback.undo_done"), "success");
+  };
+
   const removeNodesBatch = async (targetNodes: ItineraryNode[]) => {
     let failedCount = 0;
     for (const target of targetNodes) {
@@ -1710,6 +1845,34 @@ export default function ItineraryTab() {
         travelFactsContext,
       };
 
+      // Days load lazily. Pull in every day this run touches and work from that
+      // full list, so no old stop is left behind and every locked stop is known.
+      const rangeDays = Array.from(
+        { length: Math.max(0, rangeEndDay - rangeStartDay + 1) },
+        (_, i) => rangeStartDay + i,
+      );
+      const allNodes = await ensureDaysLoaded(
+        effectiveMode === "selected_day"
+          ? [safeSelectedDay]
+          : effectiveMode === "generate_for_selected_days"
+            ? rangeDays
+            : "all",
+      );
+      const scopeNodes = allNodes.filter((node: ItineraryNode) =>
+        effectiveMode === "selected_day"
+          ? node.day === safeSelectedDay
+          : effectiveMode === "generate_for_selected_days"
+            ? node.day >= rangeStartDay && node.day <= rangeEndDay
+            : true,
+      );
+      const scopeLockedNodes = allNodes.filter((node: ItineraryNode) => node.is_locked);
+      const scopeCandidates =
+        effectiveMode === "overwrite_all" ? [] : sortNodesForDisplay(scopeNodes);
+      const scopeSplit = splitDayForReplan(
+        scopeCandidates,
+        resolveReplaceIds(scopeCandidates, dayReplaceIds),
+      );
+
       if (
         AI_ASYNC_JOB_ENABLED &&
         effectiveMode === "overwrite_all" &&
@@ -1723,7 +1886,7 @@ export default function ItineraryTab() {
           tripId: activeTripId,
           destination,
           planner: formToSend,
-          aiMode: { mode: "overwrite_all" },
+          aiMode: { mode: "overwrite_all", keepSpots: scopeLockedNodes.map(toSpotRef) },
         });
         setAiJobState(startedJob.status);
 
@@ -1755,19 +1918,48 @@ export default function ItineraryTab() {
         return;
       }
 
+      const { keep: keptDayNodes, replace: replacedDayNodes } = scopeSplit;
+      if (
+        effectiveMode !== "overwrite_all" &&
+        scopeCandidates.length > 0 &&
+        scopeCandidates.every((node: ItineraryNode) => node.is_locked)
+      ) {
+        throw new Error("ALL_LOCKED");
+      }
+      const replanMode =
+        effectiveMode === "overwrite_all"
+          ? "full"
+          : dayReplanMode(scopeCandidates.length, replacedDayNodes.length);
+      const aiMode =
+        effectiveMode === "selected_day"
+          ? {
+              mode: "selected_day",
+              selectedDay: safeSelectedDay,
+              tripTotalDays: totalDays,
+              keepSpots: replanMode === "partial" ? keptDayNodes.map(toSpotRef) : [],
+              replaceSpots: replacedDayNodes.map(toSpotRef),
+            }
+          : effectiveMode === "generate_for_selected_days"
+            ? {
+                mode: effectiveMode,
+                rangeStartDay,
+                rangeEndDay,
+                tripTotalDays: totalDays,
+                keepSpots: replanMode === "partial" ? keptDayNodes.map(toSpotRef) : [],
+                replaceSpots: replacedDayNodes.map(toSpotRef),
+              }
+            : { mode: "overwrite_all", keepSpots: scopeLockedNodes.map(toSpotRef) };
+
       const suggestionsRaw = await suggestItineraryWithForm({
         destination,
         planner: formToSend,
+        aiMode,
       });
 
       const rootThemeGradient = suggestionsRaw?.ui_state?.theme_gradient || 
                                suggestionsRaw?.ui_config?.bg_gradient || 
                                suggestionsRaw?.theme_gradient || 
                                suggestionsRaw?.bg_gradient;
-      if (rootThemeGradient) {
-        setLocalThemeGradient(rootThemeGradient);
-      }
-
       let suggestedNodes: ItineraryNode[] = [];
       if (
         suggestionsRaw?.itinerary &&
@@ -1778,9 +1970,9 @@ export default function ItineraryTab() {
             dayData.spots.forEach((spot: any, i: number) => {
               suggestedNodes.push({
                 node_id: `ai_${Date.now()}_${Math.random().toString(36).substring(2, 8)}_${dayData.day}_${i}`,
-                day: dayData.day || 1,
+                day: Number(dayData.day),
                 time: spot.time || "10:00",
-                title: String(spot.name || spot.title || "景點"),
+                title: String(spot.name || spot.title || "").trim(),
                 category: spot.category || "other",
                 emoji: getNodeEmoji(spot),
                 description: spot.ai_note || "",
@@ -1802,9 +1994,9 @@ export default function ItineraryTab() {
             node_id:
               spot.node_id ||
               `ai_${Date.now()}_${Math.random().toString(36).substring(2, 8)}_${spot.day || 1}_${i}`,
-            day: spot.day || 1,
+            day: Number(spot.day),
             time: spot.time || "10:00",
-            title: String(spot.name || spot.title || "景點"),
+            title: String(spot.name || spot.title || "").trim(),
             category: spot.category || "other",
             emoji: getNodeEmoji(spot),
             description: spot.ai_note || "",
@@ -1820,6 +2012,16 @@ export default function ItineraryTab() {
         });
       }
 
+      if (
+        suggestedNodes.length === 0 ||
+        suggestedNodes.some((node) =>
+          !node.title || node.title === FALLBACK_ITINERARY_TITLE ||
+          !Number.isInteger(node.day) || node.day < 1 || node.day > genDays,
+        )
+      ) {
+        throw new Error("AI_REPLAN_INCOMPLETE");
+      }
+
       const enrichResults = await Promise.allSettled(
         suggestedNodes.map((n) =>
           n.image_url ? Promise.resolve(null) : fetchSpotEnrichment(n.title),
@@ -1832,75 +2034,35 @@ export default function ItineraryTab() {
       });
 
       let finalNodes: ItineraryNode[] = [];
+      // What this run deleted, so the user can undo it from the toast.
+      let removedNodes: ItineraryNode[] = [];
 
       if (effectiveMode === "overwrite_all") {
-        await removeNodesBatch([...nodes]);
-
-        let tempNodes = assignDaysBasedOnTimeAndOrder(
-          suggestedNodes,
+        removedNodes = scopeNodes.filter((node: ItineraryNode) => !node.is_locked);
+        finalNodes = assignDaysBasedOnTimeAndOrder(
+          dropLockedDuplicates(suggestedNodes, scopeLockedNodes),
           plannerForm.flightDate,
         );
-        const maxGeneratedDay =
-          tempNodes.length > 0 ? Math.max(...tempNodes.map((n) => n.day)) : 0;
-
-        if (maxGeneratedDay < genDays) {
-          for (let d = maxGeneratedDay + 1; d <= genDays; d++) {
-            tempNodes.push({
-              node_id: `ai_${Date.now()}_${Math.random().toString(36).substring(2, 8)}_empty_day_${d}`,
-              day: d,
-              time: "10:00",
-              title: "自由活動",
-              emoji: "🏖️",
-              category: "activity",
-              description:
-                "這天尚未安排具體行程，您可以自行填加喜愛的口袋名單景點！",
-              ai_note:
-                "這天尚未安排具體行程，您可以自行填加喜愛的口袋名單景點！",
-              intensity: "chill",
-              source: "local",
-            } as any);
-          }
-          tempNodes = assignDaysBasedOnTimeAndOrder(
-            tempNodes,
-            plannerForm.flightDate,
-          );
-        }
-        finalNodes = tempNodes;
       } else if (effectiveMode === "generate_for_selected_days") {
         const targetDays = Array.from(
           { length: rangeEndDay - rangeStartDay + 1 },
           (_, i) => rangeStartDay + i,
         );
-        const currentDaysNodes = nodes.filter((node: ItineraryNode) =>
-          targetDays.includes(node.day),
-        );
-        await removeNodesBatch(currentDaysNodes);
-
         const offsetNodes = suggestedNodes.map((node, index) => {
           let targetDay = rangeStartDay + (node.day - 1);
           if (targetDay > rangeEndDay) targetDay = rangeEndDay;
           return { ...node, day: targetDay, sort_order: index + 1 };
         });
 
-        const generatedDays = new Set(offsetNodes.map((n) => n.day));
-        for (const targetDay of targetDays) {
-          if (!generatedDays.has(targetDay)) {
-            offsetNodes.push({
-              node_id: `ai_${Date.now()}_${Math.random().toString(36).substring(2, 8)}_empty_day_${targetDay}`,
-              day: targetDay,
-              time: "10:00",
-              title: "自由活動",
-              emoji: "🏖️",
-              category: "activity",
-              description:
-                "這天尚未安排具體行程，您可以自行填加喜愛的口袋名單景點！",
-              ai_note:
-                "這天尚未安排具體行程，您可以自行填加喜愛的口袋名單景點！",
-              intensity: "chill",
-              source: "local",
-              sort_order: 1,
-            } as any);
-          }
+        if (replanMode === "partial") {
+          // Keep the stops the user likes; only swap the marked ones, day by day.
+          const { add, remove } = mergePartialReplan(offsetNodes, keptDayNodes, replacedDayNodes);
+          if (add.length === 0) throw new Error("DAY_REPLAN_EMPTY");
+          removedNodes = remove;
+          offsetNodes.length = 0;
+          offsetNodes.push(...add.map((node, index) => ({ ...node, sort_order: keptDayNodes.length + index + 1 })));
+        } else {
+          removedNodes = scopeNodes.filter((node: ItineraryNode) => !node.is_locked);
         }
 
         finalNodes = offsetNodes.map((node) => {
@@ -1917,25 +2079,18 @@ export default function ItineraryTab() {
           ) as ItineraryNode;
         });
       } else {
-        const currentDayNodes = nodes.filter(
-          (node: ItineraryNode) => node.day === safeSelectedDay,
-        );
-        await removeNodesBatch(currentDayNodes);
-
-        if (suggestedNodes.length === 0) {
-          suggestedNodes.push({
-            node_id: `ai_${Date.now()}_${Math.random().toString(36).substring(2, 8)}_empty_day_${selectedDay}`,
-            day: selectedDay,
-            time: "10:00",
-            title: "自由活動",
-            emoji: "🏖️",
-            category: "activity",
-            description:
-              "這天尚未安排具體行程，您可以自行填加喜愛的口袋名單景點！",
-            ai_note: "這天尚未安排具體行程，您可以自行填加喜愛的口袋名單景點！",
-            intensity: "chill",
-            source: "local",
-          } as any);
+        if (replanMode === "partial") {
+          // Keep the stops the user likes; only swap the marked ones.
+          const { add, remove } = mergePartialReplan(
+            suggestedNodes.map((node) => ({ ...node, day: safeSelectedDay })),
+            keptDayNodes,
+            replacedDayNodes,
+          );
+          if (add.length === 0) throw new Error("DAY_REPLAN_EMPTY");
+          suggestedNodes = add;
+          removedNodes = remove;
+        } else {
+          removedNodes = scopeNodes.filter((node: ItineraryNode) => !node.is_locked);
         }
 
         finalNodes = suggestedNodes.map(
@@ -1943,48 +2098,77 @@ export default function ItineraryTab() {
             normalizeScheduleForNode(
               {
                 ...node,
-                day: selectedDay,
-                date: getDateForDay(selectedDay, plannerForm.flightDate),
+                day: safeSelectedDay,
+                date: getDateForDay(safeSelectedDay, plannerForm.flightDate),
               },
               {
                 tripStartDate: plannerForm.flightDate,
-                fallbackDay: selectedDay,
-                fallbackSortOrder: index + 1,
+                fallbackDay: safeSelectedDay,
+                fallbackSortOrder: keptDayNodes.length * (replanMode === "partial" ? 1 : 0) + index + 1,
               },
             ) as ItineraryNode,
         );
       }
 
-      for (const node of finalNodes) {
-        const normalized = withAutoCategoryIcon(node);
-        addNode(normalized);
-        const payload: SyncItineraryPayload = {
-          trip_id: activeTripId,
-          action: "add_node",
-          payload: normalized,
-        };
-        socketRef.current?.emit("sync_itinerary", payload);
-        void syncItinerary(payload).catch(() => {
-          removeNode(normalized.node_id);
-          setTip("部分 AI 行程同步失敗，未儲存項目已還原。");
-          setTimeout(() => setTip(""), 2500);
-        });
+      const firstTargetDay = effectiveMode === "selected_day" ? safeSelectedDay
+        : effectiveMode === "generate_for_selected_days" ? rangeStartDay : 1;
+      const targetDays = replanMode === "partial"
+        ? [...new Set(replacedDayNodes.map((node) => node.day))]
+        : Array.from({ length: genDays }, (_, index) => firstTargetDay + index);
+      // Partial: exactly one new stop per marked stop, on that stop's day.
+      // Full: every target day gets at least one stop. Otherwise touch nothing.
+      const incomplete =
+        replanMode === "partial"
+          ? removedNodes.length !== replacedDayNodes.length ||
+            finalNodes.length !== replacedDayNodes.length ||
+            targetDays.some(
+              (day) =>
+                finalNodes.filter((node) => node.day === day).length !==
+                replacedDayNodes.filter((node) => node.day === day).length,
+            )
+          : targetDays.some((day) => !finalNodes.some((node) => node.day === day));
+      if (incomplete) {
+        throw new Error("AI_REPLAN_INCOMPLETE");
       }
 
+      await removeNodesBatch(removedNodes);
+      const addedNodes = addNodesWithSync(finalNodes, activeTripId);
+      if (rootThemeGradient) setLocalThemeGradient(rootThemeGradient);
+      setDayReplaceIds(new Set());
+
+      const undoOptions = {
+        actionLabel: t("itinerary_feedback.undo"),
+        onAction: () => void undoAiReplan(addedNodes, removedNodes, activeTripId),
+        persistent: true,
+      };
       if (effectiveMode === "overwrite_all") {
-        showToast(`已覆蓋行程，共 ${finalNodes.length} 個新節點`);
+        showToast(`已覆蓋行程，共 ${finalNodes.length} 個新節點`, "success", undoOptions);
+      } else if (replanMode === "partial") {
+        showToast(
+          effectiveMode === "generate_for_selected_days"
+            ? `已換掉 Day ${rangeStartDay}–${rangeEndDay} 的 ${removedNodes.length} 個景點，其餘保留`
+            : `已換掉 Day ${safeSelectedDay} 的 ${removedNodes.length} 個景點，其餘保留`,
+          "success",
+          undoOptions,
+        );
       } else if (effectiveMode === "generate_for_selected_days") {
-        showToast(`已重建 Day ${rangeStartDay} 到 Day ${rangeEndDay}`);
+        showToast(`已重建 Day ${rangeStartDay} 到 Day ${rangeEndDay}`, "success", undoOptions);
       } else {
         showToast(
-          `已重建 Day ${selectedDay}，共 ${finalNodes.length} 個節點`,
+          `已重建 Day ${safeSelectedDay}，共 ${finalNodes.length} 個節點`,
+          "success",
+          undoOptions,
         );
       }
     } catch (error) {
       console.error("AI itinerary generation failed", error);
       const message = usedAsyncJob
         ? "背景規劃暫時未完成，可改用即時 AI 重試。"
-        : t("itinerary_feedback.ai_generation_failed");
+        : (error as Error)?.message === "DAY_REPLAN_EMPTY"
+          ? t("itinerary_feedback.day_replan_empty")
+          : (error as Error)?.message === "ALL_LOCKED"
+            ? t("itinerary_feedback.all_locked")
+            : t("itinerary_feedback.ai_generation_failed");
       setAiError(message);
       setAiSyncFallbackAvailable(usedAsyncJob);
       showToast(message, "warning");
@@ -3445,6 +3629,59 @@ export default function ItineraryTab() {
                                   </div>
                                 )}
 
+                                {(aiGenerateMode === "selected_day" ||
+                                  aiGenerateMode === "generate_for_selected_days") &&
+                                  replanCandidateNodes.length > 0 && (
+                                  <fieldset className="flex flex-col gap-2 rounded-[16px] border border-[#cbd9d0] bg-[#e9f0eb] px-3 py-3">
+                                    <legend className="sr-only">
+                                      {aiGenerateMode === "selected_day"
+                                        ? t("ai_planner.day_replace_legend", { day: safeSelectedDay })
+                                        : t("ai_planner.range_replace_legend", { start: rangeStartDay, end: rangeEndDay })}
+                                    </legend>
+                                    <p className="px-1 text-sm font-bold text-[#40584a]">
+                                      {aiGenerateMode === "selected_day"
+                                        ? t("ai_planner.day_replace_title", { day: safeSelectedDay })
+                                        : t("ai_planner.range_replace_title", { start: rangeStartDay, end: rangeEndDay })}
+                                    </p>
+                                    <p className="px-1 text-xs leading-5 text-[#536b5d]">
+                                      {t("ai_planner.day_replace_hint")}
+                                    </p>
+                                    <div className="flex flex-col gap-1.5">
+                                      {replanCandidateNodes.map((node: ItineraryNode) => {
+                                        const locked = Boolean(node.is_locked);
+                                        const marked = !locked && dayReplaceIds.has(node.node_id);
+                                        return (
+                                          <button
+                                            key={node.node_id}
+                                            type="button"
+                                            aria-pressed={marked}
+                                            disabled={locked}
+                                            title={locked ? t("ai_planner.day_replace_locked_hint") : undefined}
+                                            onClick={() => toggleDayReplace(node.node_id)}
+                                            className={`flex min-h-11 w-full cursor-pointer items-center gap-2 rounded-[12px] border px-3 py-2 text-left text-sm transition-colors disabled:cursor-not-allowed disabled:opacity-75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5a7364] focus-visible:ring-offset-2 ${marked ? "border-rose-300 bg-rose-50 text-rose-800" : "border-[#cbd9d0] bg-[#f6faf7] text-[#293f34] hover:bg-[#eef4f0]"}`}
+                                          >
+                                            <span className="shrink-0 font-mono text-xs text-[#536b5d]">
+                                              {aiGenerateMode === "generate_for_selected_days" ? `D${node.day} ` : ""}
+                                              {node.time || "--:--"}
+                                            </span>
+                                            <span className={`min-w-0 flex-1 truncate font-semibold ${marked ? "line-through decoration-rose-400" : ""}`}>
+                                              {node.emoji ? `${node.emoji} ` : ""}
+                                              {node.title}
+                                            </span>
+                                            <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-bold ${marked ? "bg-rose-100 text-rose-700" : "bg-[#dce8df] text-[#40584a]"}`}>
+                                              {locked
+                                                ? t("ai_planner.day_replace_locked")
+                                                : marked
+                                                  ? t("ai_planner.day_replace_marked")
+                                                  : t("ai_planner.day_replace_keep")}
+                                            </span>
+                                          </button>
+                                        );
+                                      })}
+                                    </div>
+                                  </fieldset>
+                                )}
+
                                 <button
                                   type="button"
                                   onClick={() => void handleAutoFetchFlights()}
@@ -3465,8 +3702,8 @@ export default function ItineraryTab() {
                                 <button
                                   type="button"
                                   onClick={() => void handleAiSuggest()}
-                                  disabled={aiLoading}
-                                  aria-busy={aiLoading}
+                                  disabled={aiLoading || replanScopeLoading}
+                                  aria-busy={aiLoading || replanScopeLoading}
                                   className="w-full min-h-14 cursor-pointer px-5 py-4 rounded-[18px] border border-[#314a3d] bg-[#243b2f] text-[#f5faf6] font-bold text-sm flex flex-nowrap items-center justify-center gap-3 disabled:cursor-not-allowed disabled:opacity-55 transition-colors hover:bg-[#304c3d] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5a7364] focus-visible:ring-offset-2 whitespace-nowrap overflow-hidden text-ellipsis"
                                 >
                                   <span className="shrink-0">
@@ -3485,7 +3722,10 @@ export default function ItineraryTab() {
                                           : aiJobState === "completed"
                                             ? "正在載入完成的行程"
                                             : t('ai_planner.processing', 'AI 分析處理中...')
-                                      : t('ai_planner.start_tuning', '開始智慧微調行程')}
+                                      : aiGenerateMode !== "overwrite_all" &&
+                                          dayReplanMode(replanCandidateNodes.length, dayReplanSplit.replace.length) === "partial"
+                                        ? t("ai_planner.day_replace_submit", { count: dayReplanSplit.replace.length })
+                                        : t('ai_planner.start_tuning', '開始智慧微調行程')}
                                   </span>
                                 </button>
                                 {aiError && (

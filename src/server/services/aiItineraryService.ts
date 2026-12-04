@@ -1,4 +1,7 @@
 import { fetchOpenRouterWithFallback } from "./openrouterHelper";
+import { FALLBACK_ITINERARY_TITLE } from "../../lib/dayReplan";
+/** Re-exported for existing importers (server.ts); the constant lives in src/lib so the client can share it. */
+export { FALLBACK_ITINERARY_TITLE };
 import { distanceInKm } from "../utils/serverHelpers";
 
 const apiKey = process.env.OPENROUTER_API_KEY;
@@ -685,9 +688,14 @@ function buildChunkPrompt(
   includeUiConfig: boolean,
   startDay: number,
   endDay: number,
-  destinationContext?: string
+  destinationContext?: string,
+  tripWindow: TripDayWindow = { offset: 0, tripTotalDays: totalDays },
 ): string {
   const chunkDays = endDay - startDay + 1;
+  const isPartOfTrip = tripWindow.offset > 0 || tripWindow.tripTotalDays > totalDays;
+  const tripPositionNote = isPartOfTrip
+    ? `\n【旅程位置】這次產生的 day ${startDay}–${endDay} 對應整趟旅程的第 ${tripWindow.offset + startDay}–${tripWindow.offset + endDay} 天（整趟共 ${tripWindow.tripTotalDays} 天），不是整趟旅程本身。`
+    : "";
   const rangeInstruction =
     startDay === 1 && endDay === totalDays
       ? "" // single call: no extra restriction
@@ -737,7 +745,7 @@ ${spotSchema}
 
 ═══════════════════════════════════════════════════════
 🔒 目的地與國家完全鎖定（最高優先指令，不可違反）
-　目的地：${destination}（共 ${totalDays} 天）
+　目的地：${destination}（整趟共 ${tripWindow.tripTotalDays} 天）
 　${config.geographicBoundary}
 　summary.title 必須明確包含「${destination}」這個地名。
 ═══════════════════════════════════════════════════════
@@ -755,7 +763,7 @@ ${schema}
 3. **門票資訊**：\`ai_note\` 中**必須**說明是否需要門票及費用。
 4. **包棟住宿選項**：人數適合時，主動推薦**包棟民宿/Villa**。
 5. **預算範圍量化**：\`ai_note\` 中提供估算，以「${config.currency}」或台幣標註。
-6. **專屬起訖點設計**：行程的第一天必須從目的地機場開始（降落、入境），最後一天必須在目的地機場結束（前往機場、出境）。
+6. **專屬起訖點設計**：${buildAirportRule(tripWindow, startDay, endDay)}
 7. **每日終點**：每一天的最後一個行程（節點）必須是該晚的住宿地點（hotel / accommodation）。
 
 【內容客製化要求】
@@ -779,7 +787,7 @@ Details:
 - Budget Level: ${planner?.budget || "Not specified"}
 - Extra notes: ${planner?.notes || "None"}
 ${destinationContext ? "\n" + destinationContext : ""}
-${generationContext}${rangeInstruction}
+${generationContext}${rangeInstruction}${tripPositionNote}
 
 最終提醒：所有輸出內容（包含 summary.title）都必須是「${destination}」的行程，請直接輸出 JSON，不要任何多餘文字或 markdown 包裝。`;
 }
@@ -974,15 +982,86 @@ function parseChunkText(text: string, isFirst: boolean): any {
   return [parsed];
 }
 
+// ─── Trip position (first / middle / last day) ──────────────────────────────
+
+/**
+ * Where the generated days sit in the whole trip: generated day `d` is trip
+ * day `offset + d`. Re-planning day 3 of 5 asks AI for 1 day, which must not
+ * be treated as both arrival and departure day.
+ */
+export type TripDayWindow = { offset: number; tripTotalDays: number };
+
+export function resolveTripDayWindow(aiMode: any, generatedDays: number): TripDayWindow {
+  const tripTotal = Math.max(generatedDays, Number(aiMode?.tripTotalDays) || 0);
+  if (aiMode?.mode === "selected_day") {
+    const day = Math.max(1, Number(aiMode.selectedDay) || 1);
+    return { offset: day - 1, tripTotalDays: Math.max(tripTotal, day) };
+  }
+  if (aiMode?.mode === "generate_for_selected_days") {
+    const start = Math.max(1, Number(aiMode.rangeStartDay) || 1);
+    return { offset: start - 1, tripTotalDays: Math.max(tripTotal, start - 1 + generatedDays) };
+  }
+  return { offset: 0, tripTotalDays: tripTotal };
+}
+
+/** Prompt rule 6: airport arrival / departure only on the real first / last trip day. */
+export function buildAirportRule(window: TripDayWindow, startDay: number, endDay: number): string {
+  const firstTripDay = window.offset + startDay;
+  const lastTripDay = window.offset + endDay;
+  const hasArrival = firstTripDay === 1;
+  const hasDeparture = lastTripDay === window.tripTotalDays;
+  const parts: string[] = [];
+  if (hasArrival) {
+    parts.push(`day ${startDay}（旅程第 1 天）從目的地機場開始（降落、入境）。`);
+  }
+  if (hasDeparture) {
+    parts.push(`day ${endDay}（旅程最後一天，第 ${window.tripTotalDays} 天）在目的地機場結束（前往機場、出境）。`);
+  }
+  const middle = `其餘天數都是旅程中段：禁止安排「前往機場」「出境」「登機」「返程航班」等節點，當天最後一站必須是住宿。`;
+  if (parts.length === 0) {
+    return `本次產生的天數全部位於旅程中段（不是第一天也不是最後一天）。${middle}`;
+  }
+  return `${parts.join("")}${middle}`;
+}
+
+function isMidTripDay(day: number, tripTotalDays?: number): boolean {
+  return Boolean(tripTotalDays) && day > 1 && day < (tripTotalDays as number);
+}
+
+const AIRPORT_SPOT_PATTERN = /機場|空港|airport|出境|登機|搭機|返程航班|返國|回國|出國|공항/i;
+
+function isAirportSpot(spot: any): boolean {
+  if (!spot || spot.linkedFactId) return false; // tied to a real booked flight (e.g. a domestic hop)
+  const text = `${spot.name ?? ""} ${spot.title ?? ""} ${spot.local_name ?? ""}`;
+  return AIRPORT_SPOT_PATTERN.test(text);
+}
+
+/**
+ * Safety net for rule 6: drop airport / departure stops AI put on a middle day
+ * anyway. Days that are the real first or last trip day are left alone.
+ */
+export function stripMidTripAirportSpots<T>(parsed: T, window: TripDayWindow): T {
+  const root: any = parsed;
+  const days: any[] | null = Array.isArray(root?.itinerary) ? root.itinerary : Array.isArray(root) ? root : null;
+  if (!days) return parsed;
+  const cleaned = days.map((dayObj: any) => {
+    if (!dayObj || !Array.isArray(dayObj.spots)) return dayObj;
+    const tripDay = window.offset + (Number(dayObj.day) || 1);
+    if (tripDay === 1 || tripDay >= window.tripTotalDays) return dayObj;
+    const spots = dayObj.spots.filter((spot: any) => !isAirportSpot(spot));
+    return spots.length === dayObj.spots.length ? dayObj : { ...dayObj, spots };
+  });
+  return (Array.isArray(root) ? cleaned : { ...root, itinerary: cleaned }) as T;
+}
+
 // ─── Main export ─────────────────────────────────────────────────────────────
 
 export type ItineraryTextGenerator = (prompt: string) => Promise<string>;
 
-/** Title of the placeholder item returned when AI generation fails; it is not a real place. */
-export const FALLBACK_ITINERARY_TITLE = "系統繁忙: 這是一筆備用資料";
-
 export type GenerateItineraryOptions = {
   strictFailure?: boolean;
+  /** Override the weather / holiday / rate lookup (tests pass a stub to stay offline). */
+  fetchDestinationContext?: typeof fetchAllDestinationContext;
 };
 
 export async function generateItineraryWithTextGenerator(
@@ -992,22 +1071,23 @@ export async function generateItineraryWithTextGenerator(
 ) {
   const { destination, planner, aiMode } = body;
   const days = planner?.days || 3;
+  const tripWindow = resolveTripDayWindow(aiMode, days);
 
   let generationContext = "";
   if (aiMode) {
     if (aiMode.mode === "selected_day") {
-      generationContext = `\n【重要指示】目前我們正在重新規劃「第 ${aiMode.selectedDay} 天」的行程。請產生 ${days} 天份的行程（這將會對應到那單獨的一天），並特別留意上下文。`;
+      generationContext = buildSelectedDayContext(aiMode, days);
     } else if (aiMode.mode === "generate_for_selected_days") {
-      generationContext = `\n【重要指示】目前我們正在重新規劃「第 ${aiMode.rangeStartDay} 天到第 ${aiMode.rangeEndDay} 天」的區間。請產生 ${days} 天份的行程，讓使用者能接續原本的旅途步調。`;
+      generationContext = buildRangeReplanContext(aiMode, days);
     } else if (aiMode.mode === "overwrite_all") {
-      generationContext = `\n【重要指示】我們將全局重新規劃整趟 ${days} 天的行程。`;
+      generationContext = `\n【重要指示】我們將全局重新規劃整趟 ${days} 天的行程。${buildLockedSpotsContext(aiMode.keepSpots)}`;
     }
   }
 
   const fallback = [{ day: 1, time: "10:00", title: FALLBACK_ITINERARY_TITLE, category: "other", emoji: "📍" }];
 
   // ── Pre-fetch destination context (weather + holidays + country + rates) ───
-  const destinationContext = await fetchAllDestinationContext(
+  const destinationContext = await (options.fetchDestinationContext ?? fetchAllDestinationContext)(
     destination,
     planner?.startDate,
     days
@@ -1020,7 +1100,7 @@ export async function generateItineraryWithTextGenerator(
 
   if (!useParallel) {
     // ── Single call ──────────────────────────────────────────────────────────
-    const prompt = buildChunkPrompt(destination, days, planner, generationContext, true, 1, days, destinationContext);
+    const prompt = buildChunkPrompt(destination, days, planner, generationContext, true, 1, days, destinationContext, tripWindow);
     try {
       const text = await generateText(prompt);
       parsed = robustJSONParse(text, false);
@@ -1049,7 +1129,8 @@ export async function generateItineraryWithTextGenerator(
             isFirst,
             startDay,
             endDay,
-            destinationContext
+            destinationContext,
+            tripWindow,
           );
           const attempt = () =>
             generateText(prompt).then((text) =>
@@ -1087,6 +1168,7 @@ export async function generateItineraryWithTextGenerator(
 
   // ── Hybrid Enrichment: geocode + wiki + OSRM (AI never touches coords) ─────
   if (parsed && typeof parsed === "object") {
+    parsed = stripMidTripAirportSpots(parsed, tripWindow);
     try {
       parsed = await enrichItinerary(parsed, destination);
     } catch (err) {
@@ -1118,31 +1200,150 @@ export async function generateItinerary(body: any) {
   );
 }
 
+// ─── Day / spot level editing ───────────────────────────────────────────────
+
+/** Keep user-supplied strings short and single-line before they go into a prompt. */
+function promptSafe(value: unknown, max = 80): string {
+  return String(value ?? "")
+    .replace(/[\r\n`]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, max);
+}
+
+type DaySpotRef = { day?: number; time?: string; title?: string; category?: string };
+
+function sanitizeSpotRefs(value: unknown, limit = 20): DaySpotRef[] {
+  if (!Array.isArray(value)) return [];
+  return value
+    .slice(0, limit)
+    .map((spot: any) => ({
+      day: Number.isFinite(Number(spot?.day)) ? Number(spot.day) : undefined,
+      time: promptSafe(spot?.time, 5),
+      title: promptSafe(spot?.title),
+      category: promptSafe(spot?.category, 20),
+    }))
+    .filter((spot) => spot.title.length > 0);
+}
+
 /**
- * Spot-level regeneration: replaces a single itinerary node with a fresh AI suggestion.
- * Returns a single spot object compatible with ItineraryNode.
+ * Prompt context for re-planning one day. When the client sends the spots the
+ * user keeps, AI only fills the freed time slots instead of rebuilding the day.
  */
-export async function regenerateSpot(params: {
+export function buildSelectedDayContext(aiMode: any, days = 1): string {
+  const keepSpots = sanitizeSpotRefs(aiMode?.keepSpots);
+  const replaceSpots = sanitizeSpotRefs(aiMode?.replaceSpots);
+  const reason = promptSafe(aiMode?.reason, 120);
+  const dayLabel = Number(aiMode?.selectedDay) || 1;
+
+  if (keepSpots.length === 0) {
+    return `\n【重要指示】目前我們正在重新規劃「第 ${dayLabel} 天」的行程。請產生 ${days} 天份的行程（這將會對應到那單獨的一天），並特別留意上下文。${
+      replaceSpots.length > 0
+        ? `\n使用者不想要這些景點，請不要再排入：${replaceSpots.map((s) => s.title).join("、")}。`
+        : ""
+    }${reason ? `\n使用者的調整原因：${reason}` : ""}`;
+  }
+
+  const fmt = (s: DaySpotRef) => `${s.time || "時間未定"} ${s.title}${s.category ? `（${s.category}）` : ""}`;
+  return `
+【重要指示：局部調整第 ${dayLabel} 天】
+使用者只想換掉當天部分景點，其餘保留。請只產生 1 天份（day 為 1）的「新增景點」，不要重排整天。
+- 必須保留、不要輸出的景點：
+${keepSpots.map((s) => `  - ${fmt(s)}`).join("\n")}
+- 使用者不想要、不可再出現的景點：
+${replaceSpots.length > 0 ? replaceSpots.map((s) => `  - ${fmt(s)}`).join("\n") : "  - 無"}
+${reason ? `- 使用者的調整原因：${reason}\n` : ""}- 新景點的時間請落在被換掉景點的時段（${replaceSpots.map((s) => s.time).filter(Boolean).join("、") || "保留景點之間的空檔"}），不可和保留景點同一時間。
+- 新景點數量必須剛好 ${Math.max(1, replaceSpots.length)} 個（每個被換掉的時段一個），不可多也不可少；路線要順著保留景點的前後位置。`;
+}
+
+/** Overwrite-all: stops the user locked stay where they are; AI plans around them. */
+export function buildLockedSpotsContext(value: unknown): string {
+  const locked = sanitizeSpotRefs(value, 40);
+  if (locked.length === 0) return "";
+  return `
+- 以下景點已被使用者鎖定，會保留在原本的天數與時間，請不要再輸出它們，並避開這些時段安排同一天的其他行程：
+${locked.map((s) => `  - day ${s.day ?? "?"} ${s.time || "時間未定"} ${s.title}`).join("\n")}`;
+}
+
+/**
+ * Prompt context for re-planning a range of days. With keepSpots, AI only adds
+ * stops for the days that have marked stops; generated day 1 = trip day start.
+ */
+export function buildRangeReplanContext(aiMode: any, days: number): string {
+  const start = Math.max(1, Number(aiMode?.rangeStartDay) || 1);
+  const end = Math.max(start, Number(aiMode?.rangeEndDay) || start + days - 1);
+  const keepSpots = sanitizeSpotRefs(aiMode?.keepSpots, 40);
+  const replaceSpots = sanitizeSpotRefs(aiMode?.replaceSpots, 40);
+  const reason = promptSafe(aiMode?.reason, 120);
+  const rel = (s: DaySpotRef) => {
+    const tripDay = s.day ?? start;
+    return `day ${tripDay - start + 1}（旅程第 ${tripDay} 天）${s.time || "時間未定"} ${s.title}`;
+  };
+
+  if (keepSpots.length === 0) {
+    return `\n【重要指示】目前我們正在重新規劃「第 ${start} 天到第 ${end} 天」的區間。請產生 ${days} 天份的行程，讓使用者能接續原本的旅途步調。${
+      replaceSpots.length > 0
+        ? `\n使用者不想要這些景點，請不要再排入：${replaceSpots.map((s) => s.title).join("、")}。`
+        : ""
+    }${reason ? `\n使用者的調整原因：${reason}` : ""}`;
+  }
+
+  const replaceDays = Array.from(new Set(replaceSpots.map((s) => (s.day ?? start) - start + 1))).sort((a, b) => a - b);
+  return `
+【重要指示：局部調整第 ${start}–${end} 天】
+使用者只想換掉部分景點，其餘保留。itinerary 的 day 1 對應旅程第 ${start} 天。
+請只輸出 day ${replaceDays.join("、")} 的「新增景點」，其他天不要輸出，也不要重排整天。
+- 必須保留、不要輸出的景點：
+${keepSpots.map((s) => `  - ${rel(s)}`).join("\n")}
+- 使用者不想要、不可再出現的景點（新景點請放在這些時段）：
+${replaceSpots.map((s) => `  - ${rel(s)}`).join("\n")}
+${reason ? `- 使用者的調整原因：${reason}\n` : ""}- 每個被換掉的景點剛好以 1 個新景點取代（總共 ${replaceSpots.length} 個），不可多也不可少；路線要順著同一天保留景點的前後位置。`;
+}
+
+/** Normalised form used to compare spot titles ("東京鐵塔 Tokyo Tower" ≈ "東京鐵塔"). */
+export function normalizeSpotTitle(title: string): string {
+  return placeQueryName(String(title ?? ""))
+    .toLowerCase()
+    .replace(/[\s\-_·・,，.。()（）「」『』'"]/g, "");
+}
+
+/** True when `title` names the same place as one of `others`. */
+export function isDuplicateSpotTitle(title: string, others: string[]): boolean {
+  const target = normalizeSpotTitle(title);
+  if (!target) return true;
+  return others.some((other) => {
+    const candidate = normalizeSpotTitle(other);
+    if (!candidate) return false;
+    if (candidate === target) return true;
+    // One name containing the other ("清水寺" vs "清水寺參拜") is the same stop.
+    const shorter = candidate.length < target.length ? candidate : target;
+    const longer = shorter === candidate ? target : candidate;
+    return shorter.length >= 3 && longer.includes(shorter);
+  });
+}
+
+export type RegenerateSpotParams = {
   destination: string;
   day: number;
   currentDate?: string;
   currentTime: string;
   currentTitle: string;
   currentCategory?: string;
+  /** Notes the user wrote on this stop (not the previous AI note). */
   notes?: string;
+  /** Why the user wants it replaced, e.g. "太遠"、"想要室內". */
+  reason?: string;
+  /** Titles AI must not return: the rest of the trip plus earlier rejections. */
+  excludeTitles?: string[];
+  /** Whole-trip length; a stop on a middle day must not be an airport run. */
+  tripTotalDays?: number;
   preserveTimeWindow?: boolean;
-  previousNode?: {
-    time?: string;
-    title?: string;
-    category?: string;
-  };
-  nextNode?: {
-    time?: string;
-    title?: string;
-    category?: string;
-  };
+  previousNode?: DaySpotRef;
+  nextNode?: DaySpotRef;
   travelFactsContext?: string;
-}): Promise<{
+};
+
+export type RegeneratedSpot = {
   time: string;
   title: string;
   emoji: string;
@@ -1151,60 +1352,90 @@ export async function regenerateSpot(params: {
   transport_to_next?: string;
   lat?: number;
   lng?: number;
+  image_url?: string;
   linkedFactId?: string;
-} | null> {
-  if (!apiKey) return null;
+};
 
-  const prompt = buildRegenerateSpotPrompt(params);
+export type RegenerateSpotResult =
+  | { ok: true; spot: RegeneratedSpot }
+  | { ok: false; error: "unavailable" | "no_alternative" };
 
-  try {
-    const text = await fetchOpenRouterWithFallback(apiKey, prompt);
-    const parsed = robustJSONParse(text, false);
-    if (parsed && typeof parsed.title === "string") {
-      // Hybrid enrichment: geocode (Photon→Mapbox→Nominatim) + wiki thumbnail
-      const name: string = parsed.title || "";
-      const spotCity: string = parsed.city || params.destination;
-      const spotLocalName: string = parsed.local_name || "";
-      const [coords, thumbnail] = await Promise.all([
-        geocodeSpot(name, spotCity, spotLocalName),
-        getWikiThumbnail(name),
-      ]);
+export type RegenerateSpotDeps = {
+  generateText?: ItineraryTextGenerator;
+  enrich?: (spot: any, destination: string) => Promise<{ lat?: number; lng?: number; image_url?: string }>;
+};
+
+const REGENERATE_MAX_ATTEMPTS = 2;
+
+/**
+ * Spot-level regeneration: replaces a single itinerary node with a fresh AI suggestion.
+ * Retries once when AI returns the same place or one already in the trip.
+ */
+export async function regenerateSpot(
+  params: RegenerateSpotParams,
+  deps: RegenerateSpotDeps = {},
+): Promise<RegenerateSpotResult> {
+  const generateText =
+    deps.generateText ?? (apiKey ? (prompt: string) => fetchOpenRouterWithFallback(apiKey, prompt) : null);
+  if (!generateText) return { ok: false, error: "unavailable" };
+
+  const forbidden = [params.currentTitle, ...(params.excludeTitles ?? [])].filter(Boolean);
+  const midTrip = isMidTripDay(params.day, params.tripTotalDays);
+  let sawDuplicate = false;
+
+  for (let attempt = 0; attempt < REGENERATE_MAX_ATTEMPTS; attempt++) {
+    const prompt = buildRegenerateSpotPrompt(params, { strict: attempt > 0 });
+    try {
+      const text = await generateText(prompt);
+      const parsed = robustJSONParse(text, false);
+      if (!parsed || typeof parsed.title !== "string" || !parsed.title.trim()) continue;
+      if (isDuplicateSpotTitle(parsed.title, forbidden) || (midTrip && isAirportSpot({ title: parsed.title, local_name: parsed.local_name }))) {
+        sawDuplicate = true;
+        continue;
+      }
+      const enrichment = await (deps.enrich ?? enrichRegeneratedSpot)(parsed, params.destination);
       return {
-        ...parsed,
-        lat: coords?.lat ?? parsed.lat,
-        lng: coords?.lng ?? parsed.lng,
-        image_url: parsed.image_url || thumbnail || undefined,
-        transport_to_next: parsed.transport_to_next || undefined,
+        ok: true,
+        spot: {
+          ...parsed,
+          lat: enrichment.lat ?? parsed.lat,
+          lng: enrichment.lng ?? parsed.lng,
+          image_url: parsed.image_url || enrichment.image_url || undefined,
+          transport_to_next: parsed.transport_to_next || undefined,
+        },
       };
+    } catch (err) {
+      console.error("regenerateSpot failed", err);
+      if ((err as Error)?.message === "ALL_MODELS_RATE_LIMITED") break;
     }
-  } catch (err) {
-    console.error("regenerateSpot failed", err);
   }
 
-  return null;
+  return { ok: false, error: sawDuplicate ? "no_alternative" : "unavailable" };
 }
 
-export function buildRegenerateSpotPrompt(params: {
-  destination: string;
-  day: number;
-  currentDate?: string;
-  currentTime: string;
-  currentTitle: string;
-  currentCategory?: string;
-  notes?: string;
-  preserveTimeWindow?: boolean;
-  previousNode?: {
-    time?: string;
-    title?: string;
-    category?: string;
-  };
-  nextNode?: {
-    time?: string;
-    title?: string;
-    category?: string;
-  };
-  travelFactsContext?: string;
-}) {
+/** Hybrid enrichment: geocode (Photon→Mapbox→Nominatim) + wiki thumbnail. */
+async function enrichRegeneratedSpot(parsed: any, destination: string) {
+  const name: string = parsed.title || "";
+  const [coords, thumbnail] = await Promise.all([
+    geocodeSpot(name, parsed.city || destination, parsed.local_name || ""),
+    getWikiThumbnail(name),
+  ]);
+  return { lat: coords?.lat, lng: coords?.lng, image_url: thumbnail || undefined };
+}
+
+export function buildRegenerateSpotPrompt(
+  params: RegenerateSpotParams,
+  options: { strict?: boolean } = {},
+) {
+  const reason = promptSafe(params.reason, 120);
+  const notes = promptSafe(params.notes, 200);
+  const midTripRule = isMidTripDay(params.day, params.tripTotalDays)
+    ? `\n- 旅程位置: 第 ${params.day} 天（整趟共 ${params.tripTotalDays} 天），屬於旅程中段，禁止推薦機場、出境、登機等返程相關節點`
+    : "";
+  const excluded = Array.from(
+    new Set([params.currentTitle, ...(params.excludeTitles ?? [])].map((t) => promptSafe(t)).filter(Boolean)),
+  ).slice(0, 40);
+
   return `你是旅遊規劃 AI，請**只輸出一個 JSON 物件**（不要陣列、不要 markdown），替換使用者不滿意的景點。
 
 🔒 目的地鎖定：${params.destination}。新景點必須 100% 位於「${params.destination}」，禁止放入其他城市或國家的景點。
@@ -1216,10 +1447,14 @@ export function buildRegenerateSpotPrompt(params: {
 - 時間: ${params.currentTime}
 - 原景點名稱: ${params.currentTitle}
 - 原分類: ${params.currentCategory || "other"}
-- 使用者備註: ${params.notes || "無"}
-- 時間策略: ${params.preserveTimeWindow ? "盡量保留原本時間窗，不要打亂前後節點節奏" : "可微調時間"}
+- 使用者不滿意的原因: ${reason || "未說明，請換一個風格不同的選擇"}
+- 使用者備註: ${notes || "無"}
+- 時間策略: ${params.preserveTimeWindow ? "盡量保留原本時間窗，不要打亂前後節點節奏" : "可微調時間"}${midTripRule}
 - 上一個節點: ${params.previousNode ? `${params.previousNode.time || "時間未定"} ${params.previousNode.title || "未提供"} (${params.previousNode.category || "other"})` : "無"}
 - 下一個節點: ${params.nextNode ? `${params.nextNode.time || "時間未定"} ${params.nextNode.title || "未提供"} (${params.nextNode.category || "other"})` : "無"}
+
+🚫 禁止推薦以下景點（原景點與行程中已有的景點，包含同一地點的別名）：
+${excluded.map((title) => `- ${title}`).join("\n")}
 
 Travel Facts / Anchor：
 ${params.travelFactsContext || "無"}
@@ -1240,9 +1475,13 @@ ${params.travelFactsContext || "無"}
 
 注意：
 1. 若沒有充分理由，time 請維持 ${params.currentTime}。
-2. 替換後請考量上下個節點的節奏、距離與旅程錨點。
+2. 新景點必須回應「使用者不滿意的原因」，並考量上下個節點的節奏、距離與旅程錨點。
 3. **請一律使用繁體中文 (Traditional Chinese)** 填寫。
 4. **嚴格的 JSON 格式**：請務必且只能使用**標準雙引號 \`"\`** 來包覆 JSON 裡的屬性(Key)與字串值(Value)。字串內容若需要用到引號，請直接使用全形引號「」或是單引號，切勿使用會破壞 JSON 解析的不合法引號。
 5. **嚴格的地理一致性 (Geographic Consistency)**：規劃出的景點 **必須嚴格位於指定的目的地（${params.destination}）內**。絕對禁止將其他國家或不相關地區的景點放入行程中。
-6. 請直接輸出 JSON，不要有任何多餘說明。`;
+6. 請直接輸出 JSON，不要有任何多餘說明。${
+    options.strict
+      ? `\n7. ⚠️ 上一次的建議和禁止清單重複了。這次請選一個完全不同的地點，名稱不可與禁止清單相同或相似。`
+      : ""
+  }`;
 }

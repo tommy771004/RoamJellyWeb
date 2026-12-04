@@ -253,6 +253,22 @@ function ToolsTabProvider({ children }: { children: React.ReactNode }) {
     void init();
   }, [tripId, userId, setChecklist, setMembers, setExpenses, setSettlements, setClearedExpenses]);
 
+  const assistantExpense = useAppStore((state) => state.assistantExpense);
+  useEffect(() => {
+    if (loading || tip || !assistantExpense || assistantExpense.tripId !== tripId) return;
+    setForm((previous) => ({
+      ...previous,
+      title: assistantExpense.title,
+      amount: String(assistantExpense.amount),
+      currency: assistantExpense.currency ?? previous.currency,
+      payer: "",
+      splitWith: [],
+    }));
+    setErrors({});
+    useAppStore.setState({ assistantExpense: undefined });
+    document.getElementById("trip-ledger")?.scrollIntoView({ block: "start" });
+  }, [assistantExpense, loading, tip, tripId]);
+
   const expenseByCurrency = useMemo(
     () =>
       (expenses as Expense[]).reduce(
@@ -582,7 +598,7 @@ import { useTranslation } from "react-i18next";
 
 function ToolsTabContent() {
   const { t } = useTranslation();
-  const { activeTripId, setActiveTab, openRedirectModal } = useAppStore();
+  const { activeTripId, setActiveTab, openRedirectModal, assistantWeather } = useAppStore();
   const {
     state: { loading, checklist, destination, settlements, tripInfo, weather, tip },
   } = useToolsTabContext();
@@ -677,6 +693,14 @@ function ToolsTabContent() {
     }
     return result;
   }, [flights, filterMode]);
+
+  if (assistantWeather) {
+    return (
+      <div className="flex-1 overflow-y-auto px-4 pt-page pb-tab-safe">
+        <div className="mx-auto max-w-3xl"><WeatherCard /></div>
+      </div>
+    );
+  }
 
   if (!activeTripId) {
     return (
@@ -1037,7 +1061,7 @@ function ToolsTabContent() {
           </div>
 
           {/* Bottom row */}
-          <div className="col-span-1 md:col-span-2 lg:col-span-3 flex flex-col h-[680px]">
+          <div id="trip-ledger" className="col-span-1 md:col-span-2 lg:col-span-3 flex flex-col h-[680px] scroll-mt-20">
             <LedgerSection className="flex-1 h-full" />
           </div>
           <div className="col-span-1 md:col-span-2 lg:col-span-3 flex flex-col h-full gap-6 xl:gap-8">

@@ -165,6 +165,7 @@ export function registerTripsRoutes(app: Express, deps: TripsRoutesDeps): void {
         ai_note: node.aiNote,
         intensity: node.intensity,
         is_visited: node.isVisited,
+        is_locked: node.isLocked,
         lat: node.lat,
         lng: node.lng,
         transport_to_next: node.transportToNext,

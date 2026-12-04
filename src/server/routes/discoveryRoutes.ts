@@ -55,8 +55,16 @@ export function registerDiscoveryRoutes(app: Express, deps: DiscoveryRoutesDeps)
       return;
     }
 
-    // v2: rows now carry depCode/arrCode; older cached rows lack them.
-    const cacheVersion = tripType === 'roundtrip' ? 'rt-legs-v2' : 'default-v2';
+    const assistantId = req.query.assistantId;
+    const prefilled = Number(req.query.prefilled);
+    const corrected = Number(req.query.corrected);
+    if (typeof assistantId === 'string' && /^[\da-f-]{36}$/i.test(assistantId) &&
+        Number.isInteger(prefilled) && prefilled >= 0 && prefilled <= 5 &&
+        Number.isInteger(corrected) && corrected >= 0 && corrected <= prefilled) {
+      console.info(JSON.stringify({ event: 'assistant_flight_submitted', id: assistantId, prefilled, corrected }));
+    }
+
+    const cacheVersion = 'provider-quotes-v3';
     const cacheKey = `${from.toUpperCase()}_${to.toUpperCase()}_${date}_${tripType}_${returnDate}_${cacheVersion}`;
     const cached = await getSearchCacheData(cacheKey);
     if (cached) {
@@ -88,7 +96,7 @@ export function registerDiscoveryRoutes(app: Express, deps: DiscoveryRoutesDeps)
     }
     const data: SearchItemLike[] = otaData || [];
 
-    await setSearchCacheData(cacheKey, data);
+    if (data.length) await setSearchCacheData(cacheKey, data);
     await appendSearchHistory({
       from,
       to,

@@ -15,6 +15,9 @@ export interface GeoRoutesDeps {
 export function registerGeoRoutes(app: Express, deps: GeoRoutesDeps): void {
   const { repo, geocodeSpot, getRedis, authRequired } = deps;
 
+  const validCoordinates = (lat: string, lng: string) =>
+    Boolean(lat.trim() && lng.trim() && Math.abs(Number(lat)) <= 90 && Math.abs(Number(lng)) <= 180);
+
   app.get('/api/handbooks', async (req, res) => {
     const limit = Number(req.query.limit ?? 10);
     const trips = await repo.getPublicTrips(limit).catch(() => []);
@@ -187,6 +190,38 @@ export function registerGeoRoutes(app: Express, deps: GeoRoutesDeps): void {
     res.json({ candidates });
   });
 
+  app.get('/api/geocode/reverse', async (req, res) => {
+    const lat = String(req.query.lat ?? '');
+    const lng = String(req.query.lng ?? '');
+    if (!validCoordinates(lat, lng)) {
+      res.status(400).json({ message: 'Valid coordinates are required' });
+      return;
+    }
+    const apiKey = process.env.GEOAPIFY_API_KEY;
+    if (!apiKey) {
+      res.status(503).json({ message: 'Location service unavailable' });
+      return;
+    }
+
+    try {
+      const params = new URLSearchParams({ lat: Number(lat).toFixed(2), lon: Number(lng).toFixed(2), type: 'city', lang: 'zh', apiKey });
+      const response = await fetch(`https://api.geoapify.com/v1/geocode/reverse?${params}`, {
+        signal: AbortSignal.timeout(5000),
+      });
+      if (!response.ok) throw new Error('Reverse geocoding failed');
+      const { features } = await response.json() as { features?: Array<{ properties?: Record<string, string> }> };
+      const place = features?.[0]?.properties;
+      const city = place?.city || place?.county || place?.state;
+      if (!city) {
+        res.status(404).json({ message: 'Location not found' });
+        return;
+      }
+      res.json({ city });
+    } catch {
+      res.status(503).json({ message: 'Location service unavailable' });
+    }
+  });
+
   app.get('/api/weather', async (req, res) => {
     const city = req.query.city ? String(req.query.city) : null;
     if (!req.query.lat && !req.query.lng && !city) {
@@ -196,7 +231,12 @@ export function registerGeoRoutes(app: Express, deps: GeoRoutesDeps): void {
     let lat = String(req.query.lat ?? '');
     let lng = String(req.query.lng ?? '');
 
-    const cacheKey = `cache:weather:${lat}_${lng}_${city}`;
+    if ((lat || lng) && !validCoordinates(lat, lng)) {
+      res.status(400).json({ message: 'Valid coordinates are required' });
+      return;
+    }
+
+    const cacheKey = `cache:weather:v2:${lat}_${lng}_${city}`;
     const redisClient = getRedis();
     if (redisClient) {
       try {
@@ -248,10 +288,13 @@ export function registerGeoRoutes(app: Express, deps: GeoRoutesDeps): void {
         `&current=temperature_2m,precipitation_probability,weather_code` +
         `&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,weather_code` +
         `&timezone=auto&forecast_days=14`;
-      const apiRes = await fetch(url);
+      const apiRes = await fetch(url, { signal: AbortSignal.timeout(8000) });
       if (!apiRes.ok) throw new Error('open-meteo upstream error');
       const data = (await apiRes.json()) as any;
+      if (!Array.isArray(data.daily?.time) || data.daily.time.length === 0) throw new Error('No forecast');
       const weatherRes = {
+        timezone: data.timezone,
+        fetchedAt: new Date().toISOString(),
         temp_current: Math.round(data.current?.temperature_2m || 0),
         temp_max: Math.round(data.daily?.temperature_2m_max?.[0] || 0),
         temp_min: Math.round(data.daily?.temperature_2m_min?.[0] || 0),

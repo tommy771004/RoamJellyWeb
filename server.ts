@@ -90,6 +90,8 @@ type SearchItem = {
   currency: string;
   emoji: string;
   affiliate_url: string;
+  quoteSource?: string;
+  quotedAt?: string;
   tripType?: 'oneway' | 'roundtrip';
   legType?: 'outbound' | 'return';
   details?: {
@@ -377,6 +379,7 @@ function mapItineraryNodeRow(node: any, index: number) {
     ai_note: node.aiNote ?? null,
     intensity: node.intensity ?? null,
     is_visited: node.isVisited ?? false,
+    is_locked: node.isLocked ?? false,
     transport_to_next: node.transportToNext ?? null,
     image_url: node.imageUrl ?? null,
     attachments: Array.isArray(node.attachments) ? node.attachments : [],
@@ -431,6 +434,9 @@ function normalizeItineraryPatchChanges(existingNode: ReturnType<typeof mapItine
   }
   if ('is_visited' in rawChanges) {
     nextChanges.is_visited = Boolean(rawChanges.is_visited);
+  }
+  if ('is_locked' in rawChanges) {
+    nextChanges.is_locked = Boolean(rawChanges.is_locked);
   }
   if ('transport_to_next' in rawChanges) {
     nextChanges.transport_to_next = String(rawChanges.transport_to_next ?? '');
@@ -573,61 +579,6 @@ async function setSearchCacheData(cacheKey: string, data: SearchItem[]): Promise
   });
 }
 
-interface StandardFlight {
-  airline: string;
-  stops: number;
-  duration: string;
-  price: number;
-  departure: string;
-  arrival: string;
-}
-
-const REAL_FLIGHT_STANDARDS: Record<string, StandardFlight[]> = {
-  'TPE-NRT': [
-    { airline: '星宇航空 STARLUX Airlines', stops: 0, duration: '3h 15m', price: 12500, departure: '08:30', arrival: '12:45' },
-    { airline: '中華航空 China Airlines', stops: 0, duration: '3h 00m', price: 11800, departure: '09:30', arrival: '13:30' },
-    { airline: '長榮航空 EVA Air', stops: 0, duration: '3h 20m', price: 13200, departure: '15:20', arrival: '19:40' },
-    { airline: '台灣虎航 Tigerair Taiwan', stops: 0, duration: '3h 10m', price: 7500, departure: '06:35', arrival: '10:45' },
-  ],
-  'TPE-KIX': [
-    { airline: '星宇航空 STARLUX Airlines', stops: 0, duration: '2h 35m', price: 12800, departure: '10:15', arrival: '13:50' },
-    { airline: '中華航空 China Airlines', stops: 0, duration: '2h 30m', price: 12100, departure: '08:10', arrival: '11:40' },
-    { airline: '長榮航空 EVA Air', stops: 0, duration: '2h 35m', price: 13500, departure: '13:10', arrival: '16:45' },
-    { airline: '台灣虎航 Tigerair Taiwan', stops: 0, duration: '2h 30m', price: 7800, departure: '14:20', arrival: '17:50' },
-  ],
-  'TPE-ICN': [
-    { airline: '中華航空 China Airlines', stops: 0, duration: '2h 30m', price: 10500, departure: '16:15', arrival: '19:45' },
-    { airline: '長榮航空 EVA Air', stops: 0, duration: '2h 30m', price: 11000, departure: '11:15', arrival: '14:45' },
-    { airline: '台灣虎航 Tigerair Taiwan', stops: 0, duration: '2h 30m', price: 6200, departure: '12:30', arrival: '16:00' },
-  ],
-  'TPE-SIN': [
-    { airline: '星宇航空 STARLUX Airlines', stops: 0, duration: '4h 45m', price: 14500, departure: '09:20', arrival: '14:05' },
-    { airline: '新加坡航空 Singapore Airlines', stops: 0, duration: '4h 45m', price: 16500, departure: '14:20', arrival: '19:05' },
-    { airline: '酷航 Scoot', stops: 0, duration: '4h 50m', price: 7200, departure: '15:55', arrival: '20:45' },
-  ],
-  'TPE-BKK': [
-    { airline: '星宇航空 STARLUX Airlines', stops: 0, duration: '3h 50m', price: 11500, departure: '07:50', arrival: '10:40' },
-    { airline: '中華航空 China Airlines', stops: 0, duration: '3h 50m', price: 10800, departure: '13:55', arrival: '16:45' },
-    { airline: '長榮航空 EVA Air', stops: 0, duration: '3h 55m', price: 12200, departure: '09:40', arrival: '12:35' },
-  ],
-  'TPE-HKG': [
-    { airline: '國泰航空 Cathay Pacific', stops: 0, duration: '1h 55m', price: 8200, departure: '08:00', arrival: '09:55' },
-    { airline: '中華航空 China Airlines', stops: 0, duration: '1h 50m', price: 7800, departure: '11:35', arrival: '13:25' },
-    { airline: '長榮航空 EVA Air', stops: 0, duration: '1h 50m', price: 8500, departure: '14:30', arrival: '16:20' },
-  ],
-  'TPE-LHR': [
-    { airline: '中華航空 China Airlines', stops: 0, duration: '13h 30m', price: 34500, departure: '09:10', arrival: '18:40' },
-    { airline: '長榮航空 EVA Air', stops: 1, duration: '16h 35m', price: 32800, departure: '08:40', arrival: '19:15' },
-  ],
-  'TPE-CDG': [
-    { airline: '長榮航空 EVA Air', stops: 0, duration: '13h 15m', price: 37500, departure: '23:40', arrival: '07:55' },
-  ],
-  'TPE-JFK': [
-    { airline: '中華航空 China Airlines', stops: 0, duration: '14h 45m', price: 42500, departure: '17:30', arrival: '20:15' },
-    { airline: '長榮航空 EVA Air', stops: 0, duration: '14h 55m', price: 45000, departure: '19:10', arrival: '22:05' },
-  ],
-};
-
 /** Trip.com one-way search for a route and date — the same page the scraper reads. */
 function buildTripSearchUrl(from: string, to: string, date: string): string {
   const f = encodeURIComponent(from.toLowerCase());
@@ -636,54 +587,12 @@ function buildTripSearchUrl(from: string, to: string, date: string): string {
   return `https://tw.trip.com/flights/${f}-to-${t}/tickets-${f}-${t}/?flighttype=ow&dcity=${f}&acity=${t}${d}`;
 }
 
-function getRealFlightStandards(from: string, to: string, date: string): SearchItem[] {
-  const fCode = from.toUpperCase();
-  const tCode = to.toUpperCase();
-  const key = `${fCode}-${tCode}`;
-  const reverseKey = `${tCode}-${fCode}`;
-
-  let standards: StandardFlight[] = [];
-
-  if (REAL_FLIGHT_STANDARDS[key]) {
-    standards = REAL_FLIGHT_STANDARDS[key];
-  } else if (REAL_FLIGHT_STANDARDS[reverseKey]) {
-    standards = REAL_FLIGHT_STANDARDS[reverseKey];
-  } else {
-    const isLong = ['JFK', 'LAX', 'SFO', 'CDG', 'LHR', 'FRA', 'AMS'].includes(tCode) || ['JFK', 'LAX', 'SFO', 'CDG', 'LHR', 'FRA', 'AMS'].includes(fCode);
-    standards = [
-      { airline: '中華航空 China Airlines', stops: isLong ? 1 : 0, duration: isLong ? '14h 30m' : '3h 30m', price: isLong ? 32000 : 9800, departure: '09:00', arrival: isLong ? '23:30' : '12:30' },
-      { airline: '長榮航空 EVA Air', stops: isLong ? 1 : 0, duration: isLong ? '15h 00m' : '3h 40m', price: isLong ? 34500 : 10500, departure: '14:00', arrival: isLong ? '05:00' : '17:40' },
-    ];
-  }
-
-  return standards.map((std, idx) => ({
-    id: `std_fl_${fCode}_${tCode}_${idx}`,
-    type: 'flight' as const,
-    provider: std.airline,
-    title: `${fCode} → ${tCode}`,
-    price: std.price,
-    currency: 'TWD',
-    emoji: '✈️',
-    affiliate_url: buildTripSearchUrl(fCode, tCode, date),
-    details: {
-      stops: std.stops,
-      airline: std.airline,
-      // A reversed route reuses the other direction's schedule. Swapping its
-      // times gave arrival-before-departure rows (e.g. 12:15 → 08:00), so the
-      // times stay as recorded and only the route codes are reversed.
-      departure: std.departure,
-      arrival: std.arrival,
-      duration: std.duration,
-    }
-  }));
-}
-
 /**
  * Flight offers for one direction. Both legs of a round trip come through
  * here with the same logic; only the origin/destination/date differ.
  *
  * The UI sends place names (e.g. 台北 / 東京), so the route is resolved to
- * airport codes once, up front: the scraper, every fallback and the result
+ * airport codes once, up front: the scraper, the OTA provider and the result
  * rows all use the same codes. Each row carries `depCode`/`arrCode` so the
  * client never has to guess the direction (it used to fall back to TPE → TYO,
  * which made return-leg rows look like the outbound leg).
@@ -710,15 +619,8 @@ function toAirportCode(place: string): string | null {
   return /^[A-Z]{3}$/.test(code) ? code : null;
 }
 
-/**
- * Time budget for one direction of a flight search. Vercel cuts the API off
- * at maxDuration (60s in vercel.json); production searches used to run until
- * the platform killed them (504 after 300s) with no results at all. Scraping
- * and the AI fallback each get a slice, and the static data always answers.
- */
-const FLIGHT_SEARCH_BUDGET_MS = process.env.VERCEL
-  ? { scrape: 35_000, ai: 15_000 }
-  : { scrape: 50_000, ai: 25_000 };
+// Leave time for the OTA request before the hosted request deadline.
+const FLIGHT_SCRAPE_BUDGET_MS = process.env.VERCEL ? 35_000 : 50_000;
 
 /** Resolves to `fallback` if `work` has not settled within `ms`. */
 function withDeadline<T>(work: Promise<T>, ms: number, fallback: T, label: string): Promise<T> {
@@ -739,13 +641,14 @@ async function fetchFlightOffers(from: string, to: string, date: string): Promis
     const startedAt = Date.now();
     const scrapedFlights = await withDeadline(
       scrapeTripFlights(from, to, date),
-      FLIGHT_SEARCH_BUDGET_MS.scrape,
+      FLIGHT_SCRAPE_BUDGET_MS,
       [],
       `Trip.com scrape ${from} -> ${to}`,
     );
     console.log(`[flights] Trip.com ${from} -> ${to}: ${scrapedFlights.length} rows in ${((Date.now() - startedAt) / 1000).toFixed(1)}s`);
     if (scrapedFlights && scrapedFlights.length > 0) {
-      return scrapedFlights;
+      const quotedAt = new Date().toISOString();
+      return scrapedFlights.map((item) => ({ ...item, quoteSource: 'Trip.com', quotedAt }));
     }
   } catch (error) {
     console.error('Trip.com scraper failed:', error);
@@ -767,6 +670,8 @@ async function fetchFlightOffers(from: string, to: string, date: string): Promis
             price: Number(item.price ?? 0),
             currency: String(item.currency ?? 'TWD'),
             emoji: '✈️',
+            quoteSource: '合作航班供應商',
+            quotedAt: new Date().toISOString(),
             affiliate_url: String(item.affiliate_url || buildTripSearchUrl(from, to, date)),
             ...(item.details ? { details: item.details } : {})
           }));
@@ -775,68 +680,7 @@ async function fetchFlightOffers(from: string, to: string, date: string): Promis
     } catch { /* ignore and proceed to next fallback */ }
   }
 
-  // Live AI Options Retrieval Fallback using OpenRouter API
-  const openrouterApiKey = process.env.OPENROUTER_API_KEY;
-  if (openrouterApiKey) {
-    try {
-      console.log(`[fetchFromOtaProvider] OpenRouter real flight search fallback for ${from} -> ${to} on ${date}`);
-      const prompt = `Please provide 4-6 real commercial flight options from ${from.toUpperCase()} to ${to.toUpperCase()} on or around ${date}.
-Include actual airlines operating this route (e.g. STARLUX Airlines, China Airlines, EVA Air, Tigerair Taiwan, Cathay Pacific, Singapore Airlines, Peach, Jetstar, etc.).
-Ensure prices, times, and flight durations are highly realistic for this route. No random strings or placeholder code.
-Return ONLY a valid JSON array of objects, with NO markdown code wrappers or formatting. Inside each object, include:
-- id: a unique string like "ai_fl_${from.toUpperCase()}_${to.toUpperCase()}_" followed by index
-- type: "flight"
-- provider: name of the airline in Traditional Chinese + English (e.g. "星宇航空 STARLUX Airlines")
-- title: "${from.toUpperCase()} → ${to.toUpperCase()}"
-- price: typical economy ticket price in TWD (New Taiwan Dollar) as an integer (e.g. 11500)
-- currency: "TWD"
-- emoji: "✈️"
-- details: an object containing:
-  - stops: integer (e.g. 0, 1)
-  - airline: string (e.g. "STARLUX Airlines")
-  - departure: typical departure time (24h format, e.g. "08:30")
-  - arrival: typical arrival time (24h format, e.g. "12:15")
-  - duration: typical flight duration format (e.g. "3h 45m")
-
-Return ONLY the raw JSON string starting with [ and ending with ].`;
-      const resText = await fetchOpenRouterWithFallback(openrouterApiKey, prompt, {
-        totalBudgetMs: FLIGHT_SEARCH_BUDGET_MS.ai,
-      });
-      if (resText) {
-        const jsonStart = resText.indexOf("[");
-        const jsonEnd = resText.lastIndexOf("]");
-        if (jsonStart !== -1 && jsonEnd !== -1 && jsonStart < jsonEnd) {
-          const parsed = JSON.parse(resText.slice(jsonStart, jsonEnd + 1)) as SearchItem[];
-          if (Array.isArray(parsed) && parsed.length > 0) {
-            return parsed.map((p, idx) => ({
-              id: p.id || `ai_fl_${from}_${to}_${idx}`,
-              type: 'flight' as const,
-              provider: p.provider || 'Skyscanner',
-              title: p.title || `${from} → ${to}`,
-              price: Number(p.price || 8000),
-              currency: 'TWD',
-              emoji: '✈️',
-              // Always our own link (with the date); the model's URL is not trusted.
-              affiliate_url: buildTripSearchUrl(from, to, date),
-              details: {
-                stops: Number(p.details?.stops ?? 0),
-                airline: p.details?.airline || p.provider,
-                departure: p.details?.departure || '09:00',
-                arrival: p.details?.arrival || '12:30',
-                duration: p.details?.duration || '3h 30m',
-              }
-            }));
-          }
-        }
-      }
-    } catch (err) {
-      console.error('[fetchFromOtaProvider] Failed to generate AI flights fallback:', err);
-    }
-  }
-
-  // High-fidelity standard static real flight option records
-  console.log(`[fetchFromOtaProvider] Serving high-fidelity static standard real flights for ${from} -> ${to}`);
-  return getRealFlightStandards(from, to, date);
+  return [];
 }
 
 function annotateRoundTripLeg(items: SearchItem[] | null, legType: 'outbound' | 'return'): SearchItem[] {

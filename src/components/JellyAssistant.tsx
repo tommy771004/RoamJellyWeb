@@ -2,49 +2,41 @@ import { SPRING_SMOOTH, SPRING_SNAPPY, SPRING_BOUNCY } from '../lib/motionTokens
 import React, { useState, useEffect, useId, useRef } from 'react';
 import { SearchComponent } from './ui/animated-glowing-search-bar';
 import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
-import { Sparkles, X, Send, PlusCircle, Plane, Luggage, Loader2, ArrowUp } from 'lucide-react';
+import { Sparkles, X, Send, PlusCircle, Luggage, Loader2, ArrowUp } from 'lucide-react';
 import { useAppStore } from '../store/useAppStore';
 import { getOverlayTransition, getSheetMotion, subtlePressableClass } from '../lib/motionTokens';
-import { SheetGrabHandle, useSheetDismiss } from '../lib/useSheetDismiss';
+import { useSheetDismiss } from '../lib/useSheetDismiss';
 import { useModalAccessibility } from '../lib/useModalAccessibility';
-import { suggestChatAssistantResponse, ChatResponseData } from '../lib/openrouterApi';
-import { getStoredToken, addFavorite } from '../lib/workflowApi';
+import { suggestChatAssistantResponse } from '../lib/openrouterApi';
+import { addFavorite, appendChecklist, fetchDirections, fetchItinerary, fetchTripInfo, fetchWeather, reverseGeocode } from '../lib/workflowApi';
 import { getCategoryEmoji } from '../lib/categoryEmoji';
 import { useTranslation } from "react-i18next";
 
+import type { ItineraryNode, TripInfo } from '../types/workflow';
+import { useSearchStore } from '../store/useSearchStore';
+import { canSearchFlights, type AssistantAction, type AssistantMessage, type AssistantResponse, type FlightSearch, type WeatherRequest } from '../types/assistant';
+
 const assistantAvatar = '🍮';
 
-interface ChatMessage {
-  id: string;
-  role: 'ai' | 'user';
-  text: string;
-  suggestedType?: 'flights' | 'packing-list' | 'activities' | 'none';
-  flights?: Array<{
-    provider: string;
-    time: string;
-    price: number;
-    from: string;
-    to: string;
-    stops: number;
-  }>;
-  packingList?: string[];
-  activities?: Array<{
-    title: string;
-    time?: string;
-    description: string;
-    category?: string;
-  }>;
-}
+type ChatMessage = AssistantResponse & { id: string; role: 'assistant' | 'user'; trip?: Pick<TripInfo, 'id' | 'name'> };
 
-export default function JellyAssistant() {
-    const { t } = useTranslation();
+export default function JellyAssistant({ available }: { available: boolean }) {
+  const { t } = useTranslation();
   const [isOpen, setIsOpen] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[]>([
-    { id: '1', role: 'ai', text: '哈囉！我是您的行程果凍顧問 🍮！我可以幫您比價機票、行李準備、以及推薦台北的私房下雨行程，需要我的時候隨時問我喔！' }
+    { id: '1', role: 'assistant', suggestedType: 'none', text: '嗨，我是 Jelly 旅遊助理。可以問我機票、交通、當地時間、天氣，也可以一起規劃行程。' }
   ]);
   const [inputValue, setInputValue] = useState('');
   const [isTyping, setIsTyping] = useState(false);
-  const [isSyncing, setIsSyncing] = useState<Record<string, boolean>>({});
+  const [packingStatus, setPackingStatus] = useState<Record<string, 'saving' | 'saved'>>({});
+
+  const [manualCityFor, setManualCityFor] = useState<string>();
+  const weather = useRef<WeatherRequest | undefined>(undefined);
+  const currentCity = useRef<string | undefined>(undefined);
+  const flight = useRef<Partial<FlightSearch>>({});
+  const flightId = useRef<string | undefined>(undefined);
+  const lastSubmitted = useRef(useSearchStore.getState().lastSubmittedSearch);
+  const lastItineraryDay = useRef<{ tripId: string; day: number } | undefined>(undefined);
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const prefersReducedMotion = useReducedMotion() ?? false;
@@ -56,9 +48,9 @@ export default function JellyAssistant() {
   // Escape-to-close, focus trap, focus restored to the launcher, body scroll
   // lock. This sheet previously had a drag gesture and a close button but none
   // of that — it was reachable only by pointer.
-  const sheetRef = useModalAccessibility(() => setIsOpen(false), isOpen);
+  const sheetRef = useModalAccessibility(() => setIsOpen(false), isOpen && available);
 
-  const { showToast, activeTripId, userId } = useAppStore();
+  const { showToast, activeTripId, userId, setActiveTab } = useAppStore();
   const isLoggedIn = !!userId;
 
   const [showScrollTop, setShowScrollTop] = useState(false);
@@ -109,116 +101,233 @@ export default function JellyAssistant() {
     scrollToBottom();
   }, [messages, isTyping]);
 
-  const handleSend = async (text: string = inputValue) => {
-    if (!text.trim()) return;
+  const appendReply = (response: AssistantResponse, trip?: ChatMessage['trip']) => {
+    setMessages((prev) => [...prev, { ...response, trip, id: crypto.randomUUID(), role: 'assistant' }]);
+  };
 
-    const userMessage: ChatMessage = { id: Date.now().toString(), role: 'user', text };
-    setMessages((prev) => [...prev, userMessage]);
-    setInputValue('');
+  const showForecast = async (request: WeatherRequest, location: string | { lat: number; lng: number }, city: string) => {
+    const contextCity = typeof location === 'string' ? city : currentCity.current;
+    weather.current = { ...request, city: contextCity };
+    const forecast = await fetchWeather(location).catch(() => null);
+    if (!forecast?.daily?.length) {
+      appendReply({ text: `目前無法取得「${city}」的天氣。你可以重試或輸入另一個城市。`, suggestedType: 'none', weather: { ...request, city } });
+      return;
+    }
+
+    const today = new Intl.DateTimeFormat('sv-SE', { timeZone: forecast.timezone || 'UTC' }).format(new Date());
+    const tomorrow = new Date(`${today}T00:00:00Z`);
+    tomorrow.setUTCDate(tomorrow.getUTCDate() + 1);
+    const date = request.date === 'tomorrow'
+      ? tomorrow.toISOString().slice(0, 10)
+      : !request.date || request.date === 'today' ? today : request.date;
+    const endDate = request.endDate && request.endDate >= date ? request.endDate : date;
+    weather.current = { ...request, city: contextCity, date, endDate };
+    const days = forecast.daily.filter((day) => day.date >= date && day.date <= endDate);
+    const period = date === endDate ? date : `${date} ～ ${endDate}`;
+    const available = `可查日期為 ${forecast.daily[0].date} ～ ${forecast.daily.at(-1)?.date}。`;
+    const summary = days.map((day) => `${day.date}  ${day.temp_min}–${day.temp_max}°C  降雨 ${day.rain_prob}%`).join('\n');
+    const coverage = days[0]?.date === date && days.at(-1)?.date === endDate ? '' : `
+部分日期超出預報範圍。${available}`;
+    const time = forecast.fetchedAt
+      ? `
+查詢時間 ${new Date(forecast.fetchedAt).toLocaleString('zh-TW', { timeZone: forecast.timezone })}`
+      : '';
+    appendReply({
+      text: days.length ? `${city}｜${period}
+${summary}${coverage}${time}` : `${city}｜${period}
+這段日期超出預報範圍。${available}`,
+      suggestedType: 'none',
+      forecast: { city, date, endDate, forecast },
+    });
+  };
+
+  const lookupLocation = async (request?: WeatherRequest) => {
+    if (isTyping) return;
     setIsTyping(true);
-
     try {
-      const historyParam = messages.map((m) => ({
-        role: m.role as 'user' | 'assistant',
-        content: m.text,
-      }));
-
-      const response = await suggestChatAssistantResponse(text, historyParam, {
-        activeDestination: activeTripId ? `trip_${activeTripId}` : undefined,
+      const position = await new Promise<GeolocationPosition>((resolve, reject) => {
+        if (!navigator.geolocation) {
+          reject(new Error('Geolocation unavailable'));
+          return;
+        }
+        navigator.geolocation.getCurrentPosition(resolve, reject, { timeout: 8000, maximumAge: 60_000 });
       });
-
-      setMessages((prev) => [
-        ...prev,
-        {
-          id: (Date.now() + 1).toString(),
-          role: 'ai',
-          text: response.text,
-          suggestedType: response.suggestedType,
-          flights: response.flights,
-          packingList: response.packingList,
-          activities: response.activities,
-        },
-      ]);
-    } catch (err: any) {
-      console.error(err);
-      setMessages((prev) => [
-        ...prev,
-        {
-          id: (Date.now() + 1).toString(),
-          role: 'ai',
-          text: `抱歉，伺服器連線稍微不穩定。您可以直接輸入如「幫我找飛機」或「台北下雨帶什麼行李」來測試我的快速回撥機制！ (${err?.message || 'API 錯誤'})`,
-          suggestedType: 'none',
-        },
-      ]);
+      const { latitude, longitude } = position.coords;
+      const lat = Number(latitude.toFixed(2));
+      const lng = Number(longitude.toFixed(2));
+      const city = await reverseGeocode(lat, lng).catch(() => undefined);
+      if (city) currentCity.current = city;
+      if (request) {
+        await showForecast(request, { lat, lng }, city || '目前位置');
+      } else {
+        appendReply(city
+          ? { text: `你目前約在 ${city}。`, suggestedType: 'none', weather: { city, date: 'today' } }
+          : { text: '目前無法判斷所在區域。你可以輸入城市繼續。', suggestedType: 'none', location: true });
+      }
+    } catch {
+      appendReply({ text: '目前無法取得定位。你可以重試或手動輸入城市。', suggestedType: 'none', location: !request, weather: request });
     } finally {
       setIsTyping(false);
     }
   };
 
-  const handleImportPackingList = async (items: string[], messageId: string) => {
-    if (!activeTripId) {
-      showToast('請先建立或選擇一個行程，才能匯入打包必備備忘喔！', 'warning');
-      return;
-    }
-
-    setIsSyncing((prev) => ({ ...prev, [messageId]: true }));
+  const lookupCity = async (city: string, request?: WeatherRequest) => {
+    if (!city.trim() || isTyping) return;
+    setManualCityFor(undefined);
+    setIsTyping(true);
     try {
-      // Fetch existing checklist first
-      const getRes = await fetch(`/api/checklist?trip_id=${activeTripId}`);
-      let existingItems: any[] = [];
-      if (getRes.ok) {
-        existingItems = await getRes.json();
+      const name = city.trim();
+      if (request) await showForecast({ ...request, currentLocation: false }, name, name);
+      else {
+        currentCity.current = name;
+        appendReply({ text: `已使用你輸入的所在地 ${name}。`, suggestedType: 'none', weather: { city: name, date: 'today' } });
       }
-
-      // Format pack list elements
-      const nextIdBase = Date.now();
-      const newChecklistItems = items.map((text, index) => ({
-        id: `ai_pack_${nextIdBase}_${index}`,
-        text: text,
-        checked: false,
-        category: 'other',
-      }));
-
-      const combined = [...existingItems, ...newChecklistItems];
-
-      const updatePayload = {
-        trip_id: activeTripId,
-        items: combined.map((i: any) => ({
-          id: i.id,
-          content: i.text || i.content,
-          completed: i.checked || i.completed || false,
-          category: i.category || 'other',
-        })),
-      };
-
-      const patchRes = await fetch('/api/checklist', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(getStoredToken() ? { Authorization: `Bearer ${getStoredToken()}` } : {}),
-        },
-        body: JSON.stringify(updatePayload),
-      });
-
-      if (!patchRes.ok) throw new Error('API Sync Failed');
-
-      showToast('🎉 行李打包清單已成功匯入「旅途工具盒 ➔ 行李清單」！', 'success');
-    } catch (err) {
-      console.error(err);
-      showToast('匯入行李清單失敗，請稍後再試。', 'warning');
     } finally {
-      setIsSyncing((prev) => ({ ...prev, [messageId]: false }));
+      setIsTyping(false);
     }
   };
 
-  const handleAddActivityToFavorite = async (title: string, category: string) => {
-    if (!activeTripId) {
+  const resolveRoute = async (tripId: string, day: number, route: NonNullable<Extract<AssistantAction, { type: 'itinerary' }>['route']>) => {
+    const nodes: ItineraryNode[] = await fetchItinerary(tripId, { day });
+    const ordered = [...nodes].sort((a, b) => a.time.localeCompare(b.time));
+    const from = ordered.find((node) => route.from ? node.title.includes(route.from) : node.category === 'hotel');
+    const to = ordered.find((node, index) => route.to ? node.title.includes(route.to) :
+      from && index > ordered.indexOf(from) && node.category !== 'hotel' && node.category !== 'transport');
+    if (!from || !to || from === to) {
+      return `第 ${day} 天找不到兩個對應的行程地點。請告訴我出發地和目的地的行程名稱。`;
+    }
+    if (from.lat == null || from.lng == null || to.lat == null || to.lng == null) {
+      return `${from.title} → ${to.title} 的行程地點缺少座標，可以先開地圖查看。`;
+    }
+    const duration = await fetchDirections(from.lng, from.lat, to.lng, to.lat);
+    return duration == null
+      ? `暫時無法取得 ${from.title} → ${to.title} 的路線時間。`
+      : `${from.title} → ${to.title}，預估開車約 ${duration} 分鐘。`;
+  };
+
+  const handleSend = async (text: string = inputValue) => {
+    if (!text.trim() || isTyping) return;
+
+    const history: AssistantMessage[] = messages.map((message) => ({
+      role: message.role,
+      content: message.text,
+    }));
+    const submitted = useSearchStore.getState().lastSubmittedSearch;
+    if (submitted && submitted !== lastSubmitted.current) {
+      flight.current = submitted;
+      lastSubmitted.current = submitted;
+    }
+
+    setMessages((prev) => [...prev, { id: crypto.randomUUID(), role: 'user', text, suggestedType: 'none' }]);
+    setInputValue('');
+    setIsTyping(true);
+
+    try {
+      const dayText = text.match(/第\s*(\d{1,3}|[一二三四五六七八九十])\s*天/)?.[1];
+      const day = dayText ? (Number(dayText) || '一二三四五六七八九十'.indexOf(dayText) + 1)
+        : /那天|當天|下一站|行程地圖/.test(text) && lastItineraryDay.current?.tripId === activeTripId
+          ? lastItineraryDay.current?.day : undefined;
+      const [trip, dayNodes] = await Promise.all([
+        activeTripId ? fetchTripInfo(activeTripId).catch(() => null) : null,
+        activeTripId && day ? fetchItinerary(activeTripId, { day }) : [],
+      ]);
+      const itineraryDay = day && Array.isArray(dayNodes) ? {
+        day,
+        stops: (dayNodes as ItineraryNode[]).slice(0, 20).map(({ title, time, category }) => ({ title, time, category })),
+      } : undefined;
+      const response = await suggestChatAssistantResponse(text, history, {
+        trip: trip ? { name: trip.name, destination: trip.destination, days: trip.days, startDate: trip.startDate, endDate: trip.endDate } : undefined,
+        flight: flight.current,
+        flightId: flightId.current,
+        weather: weather.current,
+        currentCity: currentCity.current,
+        itineraryDay,
+      });
+      if (response.flight) {
+        flight.current = response.flight;
+        flightId.current = response.flightId;
+      }
+      if (response.weather?.city && !response.weather.currentLocation) {
+        await showForecast(response.weather, response.weather.city, response.weather.city);
+      } else if (response.weather?.currentLocation && currentCity.current) {
+        await showForecast(response.weather, currentCity.current, currentCity.current);
+      } else {
+        const targetTrip = trip && activeTripId ? { id: activeTripId, name: trip.name } : undefined;
+        const action = response.action;
+        if (action?.type === 'itinerary') {
+          if (!targetTrip) response.text = '請先選擇一趟行程，我才能查看指定日期或路線。';
+          else if (action.day > trip.days) response.text = `「${targetTrip.name}」目前只有 ${trip.days} 天。你想查看哪一天？`;
+          else {
+            lastItineraryDay.current = { tripId: targetTrip.id, day: action.day };
+            if (action.route) response.text = await resolveRoute(targetTrip.id, action.day, action.route);
+          }
+          if (!targetTrip || action.day > trip.days) response.action = undefined;
+        } else if (action?.type === 'expense' && action.people && action.currency) {
+          const share = new Intl.NumberFormat('zh-TW', { maximumFractionDigits: 2 }).format(action.amount / action.people);
+          response.text = `${action.amount.toLocaleString()} ${action.currency} ÷ ${action.people} 人，每人約 ${share} ${action.currency}。`;
+        }
+        appendReply(response, targetTrip);
+      }
+    } catch (error) {
+      console.error(error);
+      setMessages((prev) => [...prev, {
+        id: crypto.randomUUID(),
+        role: 'assistant',
+        text: '目前無法取得助理回覆。請稍後重試，或直接開啟首頁查票。',
+        suggestedType: 'none',
+      }]);
+    } finally {
+      setIsTyping(false);
+    }
+  };
+
+  const openFlightSearch = (form: Partial<FlightSearch>, id?: string) => {
+    useSearchStore.getState().openAssistantSearch(form, id);
+    setIsOpen(false);
+    setActiveTab('home');
+  };
+
+  const openAssistantAction = (action: AssistantAction, trip?: ChatMessage['trip']) => {
+    if (action.type === 'plan') {
+      useAppStore.setState({ assistantPlan: action.plan });
+      setActiveTab('ai_form');
+    } else if (trip) {
+      if (action.type === 'itinerary') {
+        useAppStore.setState({ activeTripId: trip.id, assistantItinerary: { tripId: trip.id, day: action.day, map: action.map } });
+        setActiveTab('itinerary');
+      } else {
+        useAppStore.setState({ activeTripId: trip.id, assistantWeather: undefined, assistantExpense: { ...action, tripId: trip.id } });
+        setActiveTab('tools');
+      }
+    }
+    setIsOpen(false);
+  };
+
+  const handleImportPackingList = async (message: ChatMessage) => {
+    if (!message.trip || !message.packingList?.length || packingStatus[message.id]) return;
+    setPackingStatus((prev) => ({ ...prev, [message.id]: 'saving' }));
+    try {
+      await appendChecklist(message.trip.id, message.packingList);
+      setPackingStatus((prev) => ({ ...prev, [message.id]: 'saved' }));
+      showToast(`行李清單已加入「${message.trip.name}」。`, 'success');
+    } catch {
+      setPackingStatus((prev) => {
+        const next = { ...prev };
+        delete next[message.id];
+        return next;
+      });
+      showToast('匯入行李清單失敗，請稍後再試。', 'warning');
+    }
+  };
+
+  const handleAddActivityToFavorite = async (tripId: string | undefined, title: string, category: string) => {
+    if (!tripId) {
       showToast('請建立或選擇一個行程，才能收藏熱門活動喔！', 'warning');
       return;
     }
     try {
       const emoji = getCategoryEmoji(category);
-      const res = await addFavorite(activeTripId, title, emoji);
+      const res = await addFavorite(tripId, title, emoji);
       if (res?.error) {
         showToast(res.error, 'warning');
       } else {
@@ -229,6 +338,8 @@ export default function JellyAssistant() {
       showToast('收藏失敗，請稍後再試。', 'warning');
     }
   };
+
+  if (!available) return null;
 
   return (
     <>
@@ -298,23 +409,24 @@ export default function JellyAssistant() {
             aria-modal="true"
             aria-labelledby={sheetTitleId}
             tabIndex={-1}
-            className="fixed bottom-0 left-0 right-0 z-sheet-above mx-auto flex h-[82dvh] w-full max-w-[600px] flex-col overflow-hidden rounded-t-[30px] border-t border-white/52 bg-[linear-gradient(180deg,rgba(255,255,255,0.92),rgba(255,250,251,0.88),rgba(241,248,255,0.85))] shadow-[0_-12px_44px_rgba(15,23,42,0.18)] overscroll-contain dark:border-white/10 dark:bg-black/62 sm:rounded-t-[34px]"
+            className="fixed inset-0 z-sheet-above flex h-[100dvh] w-full flex-col overflow-hidden bg-[linear-gradient(180deg,rgba(255,255,255,0.96),rgba(255,250,251,0.94),rgba(241,248,255,0.92))] pt-[env(safe-area-inset-top,0px)] overscroll-contain dark:bg-black/80"
             style={{ backdropFilter: 'blur(30px)', WebkitBackdropFilter: 'blur(30px)' }}
             id="jelly-ai-sheet"
           >
-            <SheetGrabHandle handleProps={handleProps} className="bg-white/36 dark:bg-black/24" />
-
-            <div className="flex items-center justify-between border-b border-slate-100 bg-white/52 px-5 py-4 dark:border-white/5 dark:bg-black/40">
-              <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-tr from-sky-500 to-orange-400 text-xl shadow-inner animate-bounce" style={{ animationDuration: '3s' }}>
+            {/* Compact header: also the swipe-down surface, so no separate grab handle row. */}
+            <div
+              {...handleProps}
+              className="flex shrink-0 items-center justify-between gap-3 border-b border-slate-100 bg-white/60 py-1 pl-4 pr-2 dark:border-white/5 dark:bg-black/40"
+            >
+              <div className="flex min-w-0 items-center gap-2.5">
+                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-tr from-sky-500 to-orange-400 text-base shadow-inner">
                   {assistantAvatar}
                 </div>
-                <div>
-                  <h3 id={sheetTitleId} className="text-[16px] font-black tracking-[-0.03em] text-slate-800 dark:text-white">{t('str_81415cf')}</h3>
-                  <p className="fluid-kicker text-sky-600 dark:text-sky-400 flex items-center gap-1.5 font-bold">
-                    <span className="h-2 w-2 rounded-full bg-emerald-500 inline-block shadow-[0_0_6px_#10b981]" />
-                    {t('str_63e3164e')}</p>
-                </div>
+                <h3 id={sheetTitleId} className="truncate text-[15px] font-black tracking-[-0.03em] text-slate-800 dark:text-white">{t('str_81415cf')}</h3>
+                <span className="flex shrink-0 items-center gap-1 text-xs font-bold text-sky-600 dark:text-sky-400">
+                  <span className="inline-block h-1.5 w-1.5 rounded-full bg-emerald-500 shadow-[0_0_6px_#10b981]" aria-hidden="true" />
+                  {t('str_63e3164e')}
+                </span>
               </div>
               <button
                 onClick={() => setIsOpen(false)}
@@ -350,7 +462,7 @@ export default function JellyAssistant() {
                 <div className="flex flex-1 flex-col gap-4 overflow-y-auto overscroll-contain p-4 scrollbar-hide">
                   {messages.map((message) => (
                     <div key={message.id} className={`flex ${message.role === 'user' ? 'justify-end' : 'justify-start'}`}>
-                      {message.role === 'ai' && (
+                      {message.role === 'assistant' && (
                         <div className="mr-2 mt-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-tr from-sky-500 to-orange-400 text-[14px] shadow-sm">
                           {assistantAvatar}
                         </div>
@@ -364,34 +476,68 @@ export default function JellyAssistant() {
                           <p className="text-[14px] font-semibold leading-[1.62] tracking-normal whitespace-pre-wrap">{message.text}</p>
                         </div>
 
-                        {/* STRUCTURED RENDERER – flights */}
-                        {message.suggestedType === 'flights' && message.flights && message.flights.length > 0 && (
-                          <motion.div
-                            initial={{ opacity: 0, scale: 0.95 }}
-                            animate={{ opacity: 1, scale: 1 }}
-                            className="mt-2 w-full flex flex-col gap-2.5 rounded-[22px] border border-sky-100 bg-sky-50/45 p-3.5 shadow-sm"
-                          >
-                            <div className="flex items-center gap-1.5 text-sky-800 text-[10px] font-black uppercase tracking-[0.18em]">
-                              <Plane size={13} className="text-sky-500 animate-pulse" />
-                              <span>{t('str_3f01a27b')}</span>
-                            </div>
-                            <div className="flex flex-col gap-2">
-                              {message.flights.map((f, i) => (
-                                <div key={i} className="flex flex-col gap-1 rounded-[16px] border border-white bg-white p-3 shadow-[0_2px_8px_rgba(15,23,42,0.01)] hover:border-sky-300 transition-colors">
-                                  <div className="flex items-center justify-between">
-                                    <span className="font-extrabold text-[12.5px] text-slate-800">{f.provider}</span>
-                                    <span className="font-mono text-[13px] font-black text-sky-600">NT$ {f.price.toLocaleString()}</span>
-                                  </div>
-                                  <div className="flex items-center justify-between text-slate-500 text-[11.5px] font-medium mt-0.5">
-                                    <span className="font-mono">{f.time}</span>
-                                    <span className="bg-slate-50 border border-slate-100 px-2 py-0.5 rounded-full text-[9px] font-bold">
-                                      {f.from} ➔ {f.to} ({f.stops === 0 ? '直飛' : `${f.stops} 轉乘`})
-                                    </span>
-                                  </div>
-                                </div>
-                              ))}
-                            </div>
-                          </motion.div>
+                        {message.flight && (
+                          <div className="w-full space-y-2 rounded-2xl border border-sky-100 bg-sky-50 p-3 text-sm text-sky-950">
+                            <p>{message.flight.from || '待填出發地'} → {message.flight.to || '待填目的地'}</p>
+                            {message.flight.date && (
+                              <p>{message.flight.date}{message.flight.returnDate ? ` ～ ${message.flight.returnDate}` : ''}{message.flight.tripType === 'roundtrip' ? '｜來回' : message.flight.tripType === 'oneway' ? '｜單程' : ''}</p>
+                            )}
+                            {message === messages.at(-1) && message.flight.to && !message.flight.from && (
+                              <div className="flex flex-wrap gap-2">
+                                {['桃園', '松山'].map((airport) => (
+                                  <button key={airport} type="button" disabled={isTyping} onClick={() => void handleSend(`從${airport}出發`)} className="rounded-lg border border-sky-200 bg-white px-3 py-2">
+                                    {airport}
+                                  </button>
+                                ))}
+                              </div>
+                            )}
+                            <button type="button" onClick={() => openFlightSearch(message.flight!, message.flightId)} className="rounded-xl bg-sky-800 px-3 py-2 font-semibold text-white">
+                              {canSearchFlights(message.flight) ? '到機票比價查詢' : '開啟機票比價表單'}
+                            </button>
+                          </div>
+                        )}
+
+                        {(message.location || message.weather || message.forecast) && (
+                          <div className="flex flex-wrap gap-2 text-sm">
+                            {message.forecast ? (
+                              <button type="button" onClick={() => {
+                                useAppStore.setState({ assistantWeather: message.forecast });
+                                setIsOpen(false);
+                                setActiveTab('tools');
+                              }} className="rounded-xl bg-sky-800 px-3 py-2 font-semibold text-white">
+                                在工具盒查看天氣
+                              </button>
+                            ) : (
+                              <>
+                                {message.weather?.city && !message.weather.currentLocation && (
+                                  <button type="button" disabled={isTyping} onClick={() => void lookupCity(message.weather!.city!, message.weather)} className="rounded-xl border border-sky-200 px-3 py-2">
+                                    查{message.weather.city}天氣
+                                  </button>
+                                )}
+                                <button type="button" disabled={isTyping} onClick={() => void lookupLocation(message.weather)} className="rounded-xl border border-sky-200 px-3 py-2">使用目前位置</button>
+                                <button type="button" onClick={() => setManualCityFor(message.id)} className="rounded-xl border border-sky-200 px-3 py-2">輸入城市</button>
+                                {manualCityFor === message.id && (
+                                  <form onSubmit={(event) => {
+                                    event.preventDefault();
+                                    void lookupCity(String(new FormData(event.currentTarget).get('city') ?? ''), message.weather);
+                                  }} className="flex flex-wrap gap-2">
+                                    <input autoFocus required name="city" maxLength={80} aria-label="城市或地標" placeholder="城市或地標" className="w-40 rounded-xl border border-slate-300 px-3 py-2" />
+                                    <button disabled={isTyping} className="rounded-xl bg-sky-800 px-3 py-2 text-white">確認</button>
+                                  </form>
+                                )}
+                              </>
+                            )}
+                          </div>
+                        )}
+
+                        {message.action && (message.action.type === 'plan' || message.trip) && (
+                          <button type="button" onClick={() => openAssistantAction(message.action!, message.trip)} className="rounded-xl bg-sky-800 px-3 py-2 text-sm font-semibold text-white">
+                            {message.action.type === 'plan'
+                              ? '開啟 AI 行程規劃'
+                              : message.action.type === 'expense'
+                                ? `帶入「${message.trip?.name}」記帳表單`
+                                : message.action.map ? '查看行程地圖' : `查看第 ${message.action.day} 天行程`}
+                          </button>
                         )}
 
                         {/* STRUCTURED RENDERER – packing list */}
@@ -419,18 +565,18 @@ export default function JellyAssistant() {
                                 </div>
                               ))}
                             </div>
-                            {activeTripId ? (
+                            {message.trip ? (
                               <button
-                                onClick={() => handleImportPackingList(message.packingList || [], message.id)}
-                                disabled={isSyncing[message.id]}
+                                onClick={() => void handleImportPackingList(message)}
+                                disabled={Boolean(packingStatus[message.id])}
                                 className="flex w-full items-center justify-center gap-2 rounded-[16px] bg-orange-700 hover:bg-orange-800 ios-press py-2.5 text-[12.5px] font-black text-white shadow-md shadow-orange-700/14 transition-all disabled:opacity-50"
                               >
-                                {isSyncing[message.id] ? (
+                                {packingStatus[message.id] === 'saving' ? (
                                   <Loader2 size={15} className="animate-spin" />
                                 ) : (
                                   <PlusCircle size={15} />
                                 )}
-                                {t('str_4ef6254')}</button>
+                                {packingStatus[message.id] === 'saved' ? '已加入行李清單' : `加入「${message.trip.name}」行李清單`}</button>
                             ) : (
                               <p className="text-[11px] font-medium text-slate-500 text-center leading-tight">
                                 {t('str_3e41c51a')}</p>
@@ -467,7 +613,7 @@ export default function JellyAssistant() {
                                   {activeTripId && (
                                     <div className="flex justify-end pt-1">
                                       <button
-                                        onClick={() => handleAddActivityToFavorite(act.title, act.category || 'landmark')}
+                                        onClick={() => handleAddActivityToFavorite(message.trip?.id, act.title, act.category || 'landmark')}
                                         className="flex items-center gap-1 rounded-full bg-purple-100 hover:bg-purple-200 ios-press px-2.5 py-1 text-[10px] font-black text-purple-700 transition-all shadow-[0_1px_2px_rgba(0,0,0,0.01)]"
                                       >
                                         {t('str_4ef44329')}</button>
@@ -518,6 +664,7 @@ export default function JellyAssistant() {
                       className="fluid-caption text-[11px] sm:text-[12.5px] rounded-xl border border-orange-200/90 bg-orange-50 hover:bg-orange-100 px-3.5 py-1.5 font-bold text-orange-700 transition-all ios-press whitespace-normal text-left break-words max-w-full"
                     >
                       {t('str_3b71c64b')}</button>
+                    <button type="button" onClick={() => void handleSend('我這裡今天的天氣如何？')} className="rounded-xl border border-sky-200 px-3 py-2 text-xs font-semibold text-sky-800">查附近天氣</button>
                   </div>
                 )}
 
@@ -527,7 +674,7 @@ export default function JellyAssistant() {
                     value={inputValue}
                     onChange={(e) => setInputValue(e.target.value)}
                     onKeyDown={(e) => {
-                      if (e.key === 'Enter') handleSend();
+                      if (e.key === 'Enter' && !e.nativeEvent.isComposing) void handleSend();
                     }}
                     onSendClick={() => handleSend()}
                     sendDisabled={!inputValue.trim() || isTyping}

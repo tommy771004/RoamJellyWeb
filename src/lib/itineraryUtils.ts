@@ -140,6 +140,7 @@ export function assignDaysBasedOnTimeAndOrder(nodes: any[], startDateStr?: strin
         ai_note: n?.ai_note ?? n?.aiNote ?? undefined,
         intensity: n?.intensity ?? undefined,
         is_visited: n?.is_visited ?? n?.isVisited ?? false,
+        is_locked: n?.is_locked ?? n?.isLocked ?? false,
         source: n?.source || 'remote',
         lat: n?.lat,
         lng: n?.lng,

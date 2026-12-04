@@ -1,3 +1,4 @@
+import type { WeatherData } from '../types/workflow';
 import type {
   AiPreferenceProfile,
   FetchItineraryOptions,
@@ -534,15 +535,27 @@ export async function updateUserAiProfile(profile: AiPreferenceProfile): Promise
   return await res.json();
 }
 
-export async function fetchWeather(city: string): Promise<any> { 
-  if (!city || city === '您的目的地' || city === '指定地點') return null;
+export async function fetchWeather(location: string | { lat: number; lng: number }): Promise<WeatherData | null> {
+  if (typeof location === 'string' && (!location || location === '您的目的地' || location === '指定地點')) return null;
+  const query = typeof location === 'string'
+    ? new URLSearchParams({ city: location })
+    : new URLSearchParams({ lat: String(location.lat), lng: String(location.lng) });
   const token = getStoredToken();
-  const res = await fetch(`/api/weather?city=${encodeURIComponent(city)}`, {
-    headers: { ...(token ? { 'Authorization': `Bearer ${token}` } : {}) }
+  const res = await fetch(`/api/weather?${query}`, {
+    headers: { ...(token ? { 'Authorization': `Bearer ${token}` } : {}) },
   });
-  if (!res.ok) return null;
-  return res.json();
+  return res.ok ? res.json() : null;
 }
+
+export async function reverseGeocode(lat: number, lng: number): Promise<string | undefined> {
+  const query = new URLSearchParams({ lat: String(lat), lng: String(lng) });
+  const token = getStoredToken();
+  const res = await fetch(`/api/geocode/reverse?${query}`, {
+    headers: { ...(token ? { 'Authorization': `Bearer ${token}` } : {}) },
+  });
+  if (res.ok) return (await res.json()).city;
+}
+
 export async function fetchHandbooks(): Promise<any[]> {
   try {
     const token = getStoredToken();
@@ -607,6 +620,15 @@ export async function updateChecklist(payload: any): Promise<any> {
     throw await parseApiError(res, '清單同步失敗');
   }
   return await res.json();
+}
+export async function appendChecklist(tripId: string, items: string[]): Promise<void> {
+  const token = getStoredToken();
+  const res = await fetch('/api/checklist/items', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...(token ? { 'Authorization': `Bearer ${token}` } : {}) },
+    body: JSON.stringify({ trip_id: tripId, items }),
+  });
+  if (!res.ok) throw await parseApiError(res, '行李清單匯入失敗');
 }
 export interface TripSummary {}
 
@@ -749,7 +771,10 @@ export async function trackClickOut(body: TrackClickOutBody): Promise<void> {
 /** Thrown when the caller cancels a search through `options.signal`. */
 export class SearchCancelledError extends Error {}
 
-export async function searchOffers(form: any, options: { signal?: AbortSignal } = {}): Promise<SearchItem[]> {
+export async function searchOffers(
+  form: any,
+  options: { signal?: AbortSignal; assistant?: { id: string; prefilled: number; corrected: number } } = {},
+): Promise<SearchItem[]> {
   const params = new URLSearchParams();
   if (form.from) params.append('from', String(form.from).trim());
   if (form.to) params.append('to', String(form.to).trim());
@@ -757,6 +782,12 @@ export async function searchOffers(form: any, options: { signal?: AbortSignal } 
   if (form.tripType === 'roundtrip' && form.returnDate) {
     params.append('tripType', 'roundtrip');
     params.append('returnDate', String(form.returnDate).trim());
+  }
+
+  if (options.assistant) {
+    params.set('assistantId', options.assistant.id);
+    params.set('prefilled', String(options.assistant.prefilled));
+    params.set('corrected', String(options.assistant.corrected));
   }
 
   const queryString = params.toString();
@@ -803,6 +834,15 @@ export async function searchOffers(form: any, options: { signal?: AbortSignal } 
   }
 }
 
+export type RegenerateSpotErrorCode = 'NO_ALTERNATIVE' | 'RATE_LIMITED' | 'UNAVAILABLE';
+
+export class RegenerateSpotError extends Error {
+  constructor(public readonly code: RegenerateSpotErrorCode, message: string) {
+    super(message);
+    this.name = 'RegenerateSpotError';
+  }
+}
+
 export async function regenerateItinerarySpot(params: {
   trip_id: string;
   node_id: string;
@@ -812,19 +852,16 @@ export async function regenerateItinerarySpot(params: {
   current_time: string;
   current_title: string;
   current_category?: string;
+  /** Notes the user wrote on this stop. */
   notes?: string;
+  /** Why the user wants a different stop, e.g. "太遠、想要室內". */
+  reason?: string;
+  /** Quick-reason chip keys (e.g. "too_far"), only for anonymous usage stats. */
+  reason_keys?: string[];
+  has_custom_reason?: boolean;
+  /** Titles already rejected for this stop, so AI does not suggest them again. */
+  rejected_titles?: string[];
   preserve_time_window?: boolean;
-  previous_node?: {
-    time?: string;
-    title?: string;
-    category?: string;
-  };
-  next_node?: {
-    time?: string;
-    title?: string;
-    category?: string;
-  };
-  travel_facts_context?: string;
 }): Promise<{
   time: string;
   title: string;
@@ -834,6 +871,7 @@ export async function regenerateItinerarySpot(params: {
   transport_to_next?: string;
   lat?: number;
   lng?: number;
+  image_url?: string;
   linkedFactId?: string;
 }> {
   const token = getStoredToken();
@@ -846,8 +884,10 @@ export async function regenerateItinerarySpot(params: {
     body: JSON.stringify(params),
   });
   if (!res.ok) {
-    const err = await res.json().catch(() => ({}));
-    throw new Error((err as any).message ?? 'AI 換景點失敗，請稍後再試');
+    const err = (await res.json().catch(() => ({}))) as { code?: string; message?: string };
+    const code: RegenerateSpotErrorCode =
+      err.code === 'NO_ALTERNATIVE' ? 'NO_ALTERNATIVE' : res.status === 429 ? 'RATE_LIMITED' : 'UNAVAILABLE';
+    throw new RegenerateSpotError(code, err.message ?? 'AI 換景點失敗，請稍後再試');
   }
   const data = await res.json();
   return data.data;

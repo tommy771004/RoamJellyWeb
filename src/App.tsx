@@ -430,8 +430,7 @@ export default function App() {
   const shouldShowAssistant =
       !isAuthSurfaceVisible &&
       activeTab !== 'ai_form' &&
-      activeTab !== 'ai_result' &&
-      !((activeTab === 'tools' || activeTab === 'itinerary') && !activeTripId);
+      activeTab !== 'ai_result';
 
   // Show nothing while checking localStorage (avoids flash)
   if (!authReady) {
@@ -529,7 +528,7 @@ export default function App() {
       if (isGenerating) {
         return <AiLoadingState jobState={newAiJobState} />;
       }
-      return <AiForm onSubmit={async (data) => {
+      return <AiForm onCancel={() => setActiveTab('home')} onSubmit={async (data) => {
         setNewAiJobState('preparing');
         setIsGenerating(true);
         showToast(t('generating_journey', { destination: data.destination }));
@@ -540,7 +539,7 @@ export default function App() {
             arrivalTo: data.destination,
             flightDate: '',
             countries: [],
-            mustVisitSpots: [],
+            mustVisitSpots: data.mustVisit?.split(/[、,，]/).map((spot) => spot.trim()).filter(Boolean) ?? [],
             mustEatFoods: [],
             autoFlightSegments: [],
             travelFactsContext: '',
@@ -964,7 +963,7 @@ export default function App() {
       <BottomTabs />
       <PwaInstallPrompt />
       {/* Own boundary: without it this lazy chunk suspends the whole shell (hero included) until it loads. */}
-      {shouldShowAssistant ? <Suspense fallback={null}><JellyAssistant /></Suspense> : null}
+      <Suspense fallback={null}><JellyAssistant key={userId ?? 'guest'} available={shouldShowAssistant} /></Suspense>
 
       <AnimatePresence>
         {showLogin && (

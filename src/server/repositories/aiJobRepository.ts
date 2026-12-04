@@ -81,6 +81,7 @@ export function buildItineraryRows(jobId: string, tripId: string, result: any) {
         aiNote: spot.ai_note ? String(spot.ai_note) : null,
         intensity: spot.intensity ? truncate(spot.intensity, 32) : null,
         isVisited: false,
+        isLocked: false,
         transportToNext: spot.transport_to_next ? String(spot.transport_to_next) : null,
         imageUrl: spot.image_url ? String(spot.image_url) : null,
         attachments: Array.isArray(spot.attachments) ? spot.attachments : [],
@@ -94,6 +95,10 @@ export function buildItineraryRows(jobId: string, tripId: string, result: any) {
   }
 
   return rows;
+}
+
+function normalizeTitleForCompare(title: string): string {
+  return String(title ?? '').toLowerCase().replace(/[\s\-_·・,，.。()（）「」『』'"]/g, '');
 }
 
 export class AiJobRepository {
@@ -196,8 +201,19 @@ export class AiJobRepository {
     const now = new Date();
 
     await db.transaction(async (tx: any) => {
-      await tx.delete(schema.itineraryNodes).where(eq(schema.itineraryNodes.tripId, job.tripId));
-      await tx.insert(schema.itineraryNodes).values(rows);
+      // Locked stops survive a full re-plan; drop AI rows that repeat them.
+      const lockedNodes: Array<{ title: string }> = await tx
+        .select({ title: schema.itineraryNodes.title })
+        .from(schema.itineraryNodes)
+        .where(and(eq(schema.itineraryNodes.tripId, job.tripId), eq(schema.itineraryNodes.isLocked, true)));
+      const lockedTitles = new Set(lockedNodes.map((node) => normalizeTitleForCompare(node.title)));
+      const newRows = rows.filter((row) => !lockedTitles.has(normalizeTitleForCompare(row.title)));
+
+      await tx.delete(schema.itineraryNodes).where(and(
+        eq(schema.itineraryNodes.tripId, job.tripId),
+        eq(schema.itineraryNodes.isLocked, false),
+      ));
+      if (newRows.length > 0) await tx.insert(schema.itineraryNodes).values(newRows);
       const [completedJob] = await tx
         .update(schema.aiGenerationJobs)
         .set({

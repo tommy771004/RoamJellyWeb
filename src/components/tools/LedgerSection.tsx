@@ -641,7 +641,7 @@ export default function LedgerSection({ className }: { className?: string }) {
               }
               className="w-full flex h-12 rounded-xl border border-white/60 dark:border-white/20 bg-white/40 dark:bg-black/35 backdrop-blur-md dark:backdrop-blur-lg text-slate-800 dark:text-slate-100 px-3 py-2 text-sm outline-none focus:ring-4 focus:ring-sky-400/30 dark:focus:ring-sky-500/20 shadow-sm shadow-slate-100/50 dark:shadow-black/50 appearance-none text-center cursor-pointer transition-all"
             >
-              {["JPY", "TWD", "USD", "EUR", "KRW", "THB"].map((cur) => (
+              {Array.from(new Set(["JPY", "TWD", "USD", "EUR", "KRW", "THB", form.currency])).map((cur) => (
                 <option key={cur} value={cur}>
                   {cur}
                 </option>

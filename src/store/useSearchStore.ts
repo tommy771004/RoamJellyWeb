@@ -3,12 +3,9 @@ import { persist } from 'zustand/middleware';
 import { fetchUserPreferences, updateUserAiProfile } from '../lib/workflowApi';
 import type { AiPreferenceProfile, SearchItem } from '../types/workflow';
 
-export interface SearchFormState {
-  from: string;
-  to: string;
-  date: string;
-  tripType: 'oneway' | 'roundtrip';
-  returnDate: string;
+import { canSearchFlights, type FlightSearch } from '../types/assistant';
+
+export interface SearchFormState extends FlightSearch {
   // added region and destination for the advanced search
   region?: string;
   destination?: string;
@@ -19,6 +16,10 @@ interface SearchStore {
   searchForm: SearchFormState;
   updateField: (field: keyof SearchFormState, value: string) => void;
 
+  pendingAssistantSearch: 'prefill' | 'search' | null;
+  openAssistantSearch: (flight: Partial<FlightSearch>, id?: string) => void;
+  assistantSearch?: { id: string; original: Partial<FlightSearch> };
+  lastSubmittedSearch: FlightSearch | null;
   results: SearchItem[];
   setResults: (results: SearchItem[]) => void;
 
@@ -47,6 +48,21 @@ export const useSearchStore = create<SearchStore>()(
       updateField: (field, value) =>
         set((state) => ({ searchForm: { ...state.searchForm, [field]: value } })),
 
+      pendingAssistantSearch: null,
+      openAssistantSearch: (flight, id) => set({
+        searchForm: {
+          from: flight.from ?? '',
+          to: flight.to ?? '',
+          date: flight.date ?? '',
+          returnDate: flight.returnDate ?? '',
+          tripType: flight.tripType ?? 'oneway',
+        },
+        pendingAssistantSearch: canSearchFlights(flight) ? 'search' : 'prefill',
+        assistantSearch: id ? { id, original: flight } : undefined,
+        results: [],
+        searchError: null,
+      }),
+      lastSubmittedSearch: null,
       results: [],
       setResults: (results) => set({ results }),
 

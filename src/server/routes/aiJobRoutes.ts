@@ -53,6 +53,19 @@ function sanitizePlanner(planner: Record<string, unknown>, days: number) {
   };
 }
 
+/** Locked stops sent by the client, bounded like the rest of the planner input. */
+function sanitizeKeepSpots(value: unknown) {
+  if (!Array.isArray(value)) return [];
+  return value
+    .slice(0, 40)
+    .map((spot: any) => ({
+      day: Number.isInteger(Number(spot?.day)) ? Number(spot.day) : undefined,
+      time: boundedString(spot?.time, 8),
+      title: boundedString(spot?.title, 255),
+    }))
+    .filter((spot) => Boolean(spot.title));
+}
+
 export function parseItineraryJobRequest(body: any) {
   const tripId = String(body?.tripId ?? '').trim();
   const destination = String(body?.destination ?? '').trim();
@@ -82,7 +95,7 @@ export function parseItineraryJobRequest(body: any) {
       request: {
         destination,
         planner: sanitizePlanner(planner, days),
-        aiMode: { mode: 'overwrite_all' },
+        aiMode: { mode: 'overwrite_all', keepSpots: sanitizeKeepSpots(body?.aiMode?.keepSpots) },
       },
     },
   } as const;

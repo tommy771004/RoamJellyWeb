@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 
 import { LocationPickerPopup } from "./LocationPickerPopup";
+import { useAppStore } from "../store/useAppStore";
 import { useSearchStore } from "../store/useSearchStore";
 import { normalizeProfileList } from "../lib/arrays";
 
@@ -117,6 +118,7 @@ export interface AiFormData {
   budget: string;
   pace: string;
   accommodation: string[];
+  mustVisit?: string;
 }
 
 export const MultiSelectPill: React.FC<{
@@ -161,10 +163,11 @@ export default function AiForm({
   const [step, setStep] = useState(1);
   const [showDestDropdown, setShowDestDropdown] = useState(false);
   const [showDepDropdown, setShowDepDropdown] = useState(false);
-  const [formData, setFormData] = useState<AiFormData>({
-    departure: "",
-    destination: "",
-    days: 5,
+  const [formData, setFormData] = useState<AiFormData>(() => ({
+    departure: useAppStore.getState().assistantPlan?.departure ?? "",
+    destination: useAppStore.getState().assistantPlan?.destination ?? "",
+    days: useAppStore.getState().assistantPlan?.days ?? 5,
+    mustVisit: useAppStore.getState().assistantPlan?.mustVisit ?? "",
     companions: "",
     vibes: [],
     interests: [],
@@ -173,7 +176,11 @@ export default function AiForm({
     budget: "",
     pace: "",
     accommodation: [],
-  });
+  }));
+
+  useEffect(() => {
+    if (useAppStore.getState().assistantPlan) useAppStore.setState({ assistantPlan: undefined });
+  }, []);
 
   useEffect(() => {
     if (!aiProfile) return;
@@ -293,6 +300,17 @@ export default function AiForm({
         {step === 1 && (
           <div className="space-y-section">
             <section className="grid gap-8 bg-white/80 p-6 [clip-path:polygon(18px_0,100%_0,100%_calc(100%_-_18px),calc(100%_-_18px)_100%,0_100%,0_18px)] sm:p-8 lg:grid-cols-[1.05fr_0.95fr] lg:gap-12">
+              <label className="block text-sm font-bold text-[#4d5b52]">
+                想去的景點
+                <input
+                  value={formData.mustVisit ?? ""}
+                  onChange={(event) => setFormData((current) => ({ ...current, mustVisit: event.target.value }))}
+                  maxLength={300}
+                  placeholder="例如：環球影城、大阪城"
+                  className="mt-2 w-full rounded-2xl border border-slate-200 bg-white px-4 py-3"
+                />
+              </label>
+
               <div>
                 <div className="mb-5 flex items-center gap-2 text-sm font-bold text-[#4d5b52]">
                   <MapPin size={17} className="text-[#a3472b]" />

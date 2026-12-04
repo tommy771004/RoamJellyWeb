@@ -14,9 +14,13 @@ import HorizontalScrollRail from "../HorizontalScrollRail";
 
 export default function WeatherCard({ className }: { className?: string }) {
   const {
-    state: { weather, destination, loading, tripInfo },
+    state: { weather: tripWeather, destination: tripDestination, loading, tripInfo },
   } = useToolsTabContext();
-  const { isOffline } = useAppStore();
+  const { isOffline, assistantWeather } = useAppStore();
+  const weather = assistantWeather?.forecast ?? tripWeather;
+  const destination = assistantWeather?.city ?? tripDestination;
+  const forecastDays = weather?.daily?.filter((day) => !assistantWeather ||
+    (day.date >= assistantWeather.date && day.date <= (assistantWeather.endDate ?? assistantWeather.date))) ?? [];
 
   const getWeatherDescription = (code?: number) => {
     if (code === undefined) return "未知天氣";
@@ -52,7 +56,14 @@ export default function WeatherCard({ className }: { className?: string }) {
       rain_prob: weather.rain_prob,
       weather_code: weather.weather_code,
     };
-    if (tripInfo?.startDate && dailyForecast.length > 0) {
+    if (assistantWeather) {
+      const first = forecastDays[0];
+      targetDateString = assistantWeather.endDate && assistantWeather.endDate !== assistantWeather.date
+        ? `${assistantWeather.date} ～ ${assistantWeather.endDate}`
+        : assistantWeather.date;
+      isCurrentDay = false;
+      targetWeather = first ? { ...first, temp_current: null } : null;
+    } else if (tripInfo?.startDate && dailyForecast.length > 0) {
       const start = new Date(tripInfo.startDate);
       if (!isNaN(start.getTime())) {
         const match = dailyForecast.find((d: any) => {
@@ -165,7 +176,16 @@ export default function WeatherCard({ className }: { className?: string }) {
           <p className="text-[11px] sm:text-xs uppercase text-sky-700 font-black">
             當地氣象與穿搭建議
           </p>
-          {isOffline && (
+          {assistantWeather && (
+            <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600">
+              {weather?.fetchedAt && <span>查詢時間 {new Date(weather.fetchedAt).toLocaleString('zh-TW', { timeZone: weather.timezone })}</span>}
+              <button type="button" onClick={() => useAppStore.setState({ assistantWeather: undefined })} className="rounded-lg border border-sky-200 px-3 py-2">返回工具盒</button>
+              {!forecastDays.length && weather?.daily?.length && (
+                <span>可查日期 {weather.daily[0].date} ～ {weather.daily.at(-1)?.date}</span>
+              )}
+            </div>
+          )}
+          {!assistantWeather && isOffline && (
             <span className="text-[9px] sm:text-xs text-amber-600 font-bold bg-amber-50 w-fit px-2.5 py-0.5 rounded-full border border-amber-200 shadow-sm mt-1">
               最後更新於 2 小時前
             </span>
@@ -221,10 +241,10 @@ export default function WeatherCard({ className }: { className?: string }) {
           </div>
         </div>
 
-        {weather && weather.daily && weather.daily.length > 0 && (
+        {forecastDays.length > 0 && (
           <div className="flex flex-col gap-2 border-t border-sky-100/80 pt-4">
             <span className="text-[11px] uppercase text-sky-700 font-bold mb-1">
-              14-Day Forecast
+              {assistantWeather ? "查詢日期預報" : "14-Day Forecast"}
             </span>
             <HorizontalScrollRail
               label="天氣預報"
@@ -232,7 +252,7 @@ export default function WeatherCard({ className }: { className?: string }) {
               contentClassName="gap-3"
               controlsVisibilityClass="flex"
             >
-              {weather.daily.map((day: any, idx: number) => {
+              {forecastDays.map((day, idx) => {
                 const date = new Date(day.date);
                 const dayName = new Intl.DateTimeFormat("en-US", {
                   weekday: "short",

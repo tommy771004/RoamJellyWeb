@@ -95,8 +95,7 @@ export function registerScrapingRoutes(app: Express, deps: ScrapingRoutesDeps): 
     }
 
     if (finalFlights.length === 0) {
-      // Direct call to fetchFromOtaProvider to leverage cached OpenRouter live lookups or real standards
-      console.log(`[tripFlights] Running high-fidelity authentic reference search for TPE -> ${arrCode}`);
+      console.log(`[tripFlights] Checking provider offers for TPE -> ${arrCode}`);
       const fallbackItems = await fetchFromOtaProvider('TPE', arrCode, travelDate);
       if (fallbackItems && fallbackItems.length > 0) {
         finalFlights = fallbackItems.map(item => ({

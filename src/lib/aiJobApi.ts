@@ -41,7 +41,8 @@ export async function startItineraryAiJob(input: {
   tripId: string;
   destination: string;
   planner: any;
-  aiMode?: { mode: 'overwrite_all' };
+  /** keepSpots: stops the user locked; the job keeps them and plans around them. */
+  aiMode?: { mode: 'overwrite_all'; keepSpots?: Array<{ day?: number; time?: string; title: string; category?: string }> };
 }): Promise<{ jobId: string; status: AiJobState; reused?: boolean }> {
   const response = await fetch('/api/ai/jobs/itinerary', {
     method: 'POST',

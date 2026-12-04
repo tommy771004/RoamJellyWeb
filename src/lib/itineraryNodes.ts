@@ -41,6 +41,8 @@ export function buildNodePatchChanges(
     changes.intensity = nextNode.intensity ?? null;
   if (Boolean(previousNode.is_visited) !== Boolean(nextNode.is_visited))
     changes.is_visited = Boolean(nextNode.is_visited);
+  if (Boolean(previousNode.is_locked) !== Boolean(nextNode.is_locked))
+    changes.is_locked = Boolean(nextNode.is_locked);
   if ((previousNode.lat ?? null) !== (nextNode.lat ?? null))
     changes.lat = nextNode.lat ?? null;
   if ((previousNode.lng ?? null) !== (nextNode.lng ?? null))

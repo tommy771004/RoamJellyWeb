@@ -57,7 +57,7 @@ export function registerItineraryRoutes(app: Express, deps: ItineraryRoutesDeps)
     const { trip_id, action, payload } = req.body as {
       trip_id?: string;
       action?: string;
-      payload?: { node_id?: string; day?: number; date?: string; time?: string; timestamp?: string; sort_order?: number; title?: string; emoji?: string; category?: string; lat?: number | null; lng?: number | null; description?: string; ai_note?: string; intensity?: string; is_visited?: boolean; transport_to_next?: string; image_url?: string; attachments?: Array<{ id?: string; name?: string; type?: string; url?: string }>; linkedFactId?: string; changes?: Record<string, unknown> };
+      payload?: { node_id?: string; day?: number; date?: string; time?: string; timestamp?: string; sort_order?: number; title?: string; emoji?: string; category?: string; lat?: number | null; lng?: number | null; description?: string; ai_note?: string; intensity?: string; is_visited?: boolean; is_locked?: boolean; transport_to_next?: string; image_url?: string; attachments?: Array<{ id?: string; name?: string; type?: string; url?: string }>; linkedFactId?: string; changes?: Record<string, unknown> };
     };
 
     if (!trip_id || !action || !payload?.node_id) {
@@ -150,6 +150,7 @@ export function registerItineraryRoutes(app: Express, deps: ItineraryRoutesDeps)
       lat: payload.lat,
       lng: payload.lng,
       is_visited: payload.is_visited,
+      is_locked: payload.is_locked,
       description: payload.description,
       ai_note: payload.ai_note,
       intensity: payload.intensity,
@@ -188,6 +189,7 @@ export function registerItineraryRoutes(app: Express, deps: ItineraryRoutesDeps)
         lat: payload.lat ?? null,
         lng: payload.lng ?? null,
         is_visited: payload.is_visited ?? false,
+        is_locked: payload.is_locked ?? false,
         description: payload.description ?? '',
         ai_note: payload.ai_note ?? null,
         intensity: payload.intensity ?? null,

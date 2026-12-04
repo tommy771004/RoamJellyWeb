@@ -94,7 +94,9 @@ function orderModels(now = Date.now()): string[] {
 /** Models that rejected `effort: 'none'` (reasoning they cannot turn off); they get `low` instead. */
 const reasoningRequired = new Set<string>();
 
-async function postCompletion(model: string, apiKey: string, prompt: string, signal: AbortSignal, effort: 'none' | 'low'): Promise<Response> {
+type OpenRouterMessage = { role: 'system' | 'user' | 'assistant'; content: string };
+
+async function postCompletion(model: string, apiKey: string, messages: OpenRouterMessage[], signal: AbortSignal, effort: 'none' | 'low'): Promise<Response> {
   return fetch('https://openrouter.ai/api/v1/chat/completions', {
     method: 'POST',
     signal,
@@ -106,7 +108,7 @@ async function postCompletion(model: string, apiKey: string, prompt: string, sig
     },
     body: JSON.stringify({
       model,
-      messages: [{ role: 'user', content: prompt }],
+      messages,
       // Reasoning tokens count against max_tokens. With `effort: 'low'` the
       // free models still reasoned until all 4000 tokens were gone and
       // returned empty content (finish_reason=length), so reasoning is turned
@@ -117,17 +119,17 @@ async function postCompletion(model: string, apiKey: string, prompt: string, sig
   });
 }
 
-async function callModel(model: string, apiKey: string, prompt: string, signal: AbortSignal): Promise<string> {
+async function callModel(model: string, apiKey: string, messages: OpenRouterMessage[], signal: AbortSignal): Promise<string> {
   let response: Response;
   try {
     const effort = reasoningRequired.has(model) ? 'low' : 'none';
-    response = await postCompletion(model, apiKey, prompt, signal, effort);
+    response = await postCompletion(model, apiKey, messages, signal, effort);
     if (response.status === 400 && effort === 'none') {
       const errText = await response.text().catch(() => '');
       if (/reason|think/i.test(errText)) {
         // This model cannot run without reasoning; remember and retry once.
         reasoningRequired.add(model);
-        response = await postCompletion(model, apiKey, prompt, signal, 'low');
+        response = await postCompletion(model, apiKey, messages, signal, 'low');
       } else {
         throw new ModelAttemptError('failed', `OpenRouter API Error (${model}): 400 ${errText.slice(0, 300)}`);
       }
@@ -184,7 +186,7 @@ async function callModel(model: string, apiKey: string, prompt: string, signal: 
  */
 export async function fetchOpenRouterWithFallback(
   apiKey: string,
-  prompt: string,
+  prompt: string | OpenRouterMessage[],
   timing: {
     hedgeAfterMs?: number;
     attemptTimeoutMs?: number;
@@ -192,6 +194,7 @@ export async function fetchOpenRouterWithFallback(
     totalBudgetMs?: number;
   } = {},
 ): Promise<string> {
+  const messages: OpenRouterMessage[] = typeof prompt === 'string' ? [{ role: 'user', content: prompt }] : prompt;
   const hedgeAfterMs = timing.hedgeAfterMs ?? HEDGE_AFTER_MS;
   const attemptTimeoutMs = Math.min(timing.attemptTimeoutMs ?? ATTEMPT_TIMEOUT_MS, timing.totalBudgetMs ?? Infinity);
   const models = orderModels();
@@ -244,7 +247,7 @@ export async function fetchOpenRouterWithFallback(
       }, hedgeAfterMs);
       const startedAt = Date.now();
 
-      callModel(model, apiKey, prompt, controller.signal)
+      callModel(model, apiKey, messages, controller.signal)
         .then((text) => {
           modelHealth.delete(model);
           preferredModel = model;

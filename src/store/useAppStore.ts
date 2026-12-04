@@ -1,3 +1,4 @@
+import type { AssistantAction, AssistantPlan, AssistantWeather } from '../types/assistant';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { ToastProps, ToastType } from '../components/JellyToast';
@@ -19,6 +20,10 @@ export interface RedirectModalState {
 }
 
 interface AppStore {
+  assistantWeather?: AssistantWeather;
+  assistantPlan?: AssistantPlan;
+  assistantItinerary?: { tripId: string; day: number; map: boolean };
+  assistantExpense?: Extract<AssistantAction, { type: 'expense' }> & { tripId: string };
   activeTab: 'home' | 'itinerary' | 'tools' | 'ai_form' | 'ai_result';
   setActiveTab: (tab: 'home' | 'itinerary' | 'tools' | 'ai_form' | 'ai_result') => void;
 
@@ -66,7 +71,7 @@ export const useAppStore = create<AppStore>()(
       closeRedirectModal: () => set((state) => ({ redirectModal: { ...state.redirectModal, isOpen: false } })),
 
       userId: null,
-      setAuthenticated: (id) => set({ userId: id }),
+      setAuthenticated: (id) => set((state) => state.userId === id ? state : { userId: id, assistantWeather: undefined, assistantPlan: undefined, assistantItinerary: undefined, assistantExpense: undefined }),
 
       isOffline: false,
       setOffline: (offline) => set({ isOffline: offline }),

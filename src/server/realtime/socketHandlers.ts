@@ -110,7 +110,7 @@ export function registerSocketHandlers(io: IOServer, deps: SocketHandlerDeps): v
       async (event: {
         trip_id?: string;
         action?: string;
-        payload?: { node_id?: string; day?: number; date?: string; time?: string; timestamp?: string; sort_order?: number; title?: string; emoji?: string; category?: string; lat?: number | null; lng?: number | null; description?: string; ai_note?: string; intensity?: string; is_visited?: boolean; transport_to_next?: string; image_url?: string; attachments?: Array<{ id?: string; name?: string; type?: string; url?: string }>; linkedFactId?: string; changes?: Record<string, unknown> };
+        payload?: { node_id?: string; day?: number; date?: string; time?: string; timestamp?: string; sort_order?: number; title?: string; emoji?: string; category?: string; lat?: number | null; lng?: number | null; description?: string; ai_note?: string; intensity?: string; is_visited?: boolean; is_locked?: boolean; transport_to_next?: string; image_url?: string; attachments?: Array<{ id?: string; name?: string; type?: string; url?: string }>; linkedFactId?: string; changes?: Record<string, unknown> };
       }) => {
         if (!event?.trip_id || !event.action || !event.payload?.node_id) {
           return;
@@ -207,6 +207,7 @@ export function registerSocketHandlers(io: IOServer, deps: SocketHandlerDeps): v
           lat: event.payload.lat,
           lng: event.payload.lng,
           is_visited: event.payload.is_visited,
+          is_locked: event.payload.is_locked,
           description: event.payload.description,
           ai_note: event.payload.ai_note,
           intensity: event.payload.intensity,
@@ -245,6 +246,7 @@ export function registerSocketHandlers(io: IOServer, deps: SocketHandlerDeps): v
             lat: event.payload.lat ?? null,
             lng: event.payload.lng ?? null,
             is_visited: event.payload.is_visited ?? false,
+            is_locked: event.payload.is_locked ?? false,
             description: event.payload.description ?? '',
             ai_note: event.payload.ai_note ?? null,
             intensity: event.payload.intensity ?? null,

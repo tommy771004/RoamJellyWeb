@@ -1,8 +1,11 @@
 import type { Express, RequestHandler } from 'express';
+import { randomUUID } from 'node:crypto';
 import type { AppRepository } from '../repositories/appRepository';
 import { getRequestUserId, type EnsureTripRole } from '../auth/requestAuth';
-import { generateItinerary, regenerateSpot, FALLBACK_ITINERARY_TITLE } from '../services/aiItineraryService';
+import { generateItinerary, regenerateSpot } from '../services/aiItineraryService';
 import { fetchOpenRouterWithFallback } from '../services/openrouterHelper';
+import { FALLBACK_ITINERARY_TITLE } from '../../lib/dayReplan';
+import { sanitizeReasonKeys } from '../../lib/regenerateReasons';
 
 type GeocodeSpot = (title: string, city?: string) => Promise<{ lat: number; lng: number } | null>;
 
@@ -39,6 +42,10 @@ export function registerAiRoutes(app: Express, deps: AiRoutesDeps): void {
     }
     try {
       const nodes = await generateItinerary(req.body);
+      if (Array.isArray(nodes) && nodes.some((node) => node?.title === FALLBACK_ITINERARY_TITLE)) {
+        res.status(503).json({ status: 'error', message: 'AI 行程規劃暫時無法使用，請稍後再試。' });
+        return;
+      }
       res.json({ status: 'success', data: nodes });
     } catch (err: any) {
       if (err?.message === 'ALL_MODELS_RATE_LIMITED') {
@@ -104,7 +111,7 @@ Do NOT include any extra text, markdown formatting, explanations, or labels. Onl
 
   // ── Spot-level regenerate ─────────────────────────────────────────────────
   app.post('/api/itinerary/regenerate-spot', guestAiLimiter, aiLimiter, async (req, res) => {
-    const { trip_id, node_id, destination, day, current_date, current_time, current_title, current_category, notes, preserve_time_window } = req.body ?? {};
+    const { trip_id, node_id, destination, day, current_date, current_time, current_title, current_category, notes, reason, reason_keys, has_custom_reason, rejected_titles, preserve_time_window } = req.body ?? {};
 
     if (!trip_id || !node_id) {
       res.status(400).json({ status: 'error', message: 'trip_id and node_id are required' });
@@ -145,7 +152,17 @@ Do NOT include any extra text, markdown formatting, explanations, or labels. Onl
       .map((fact: any) => `[ID: ${fact.id}] ${fact.factType} - ${fact.title}`)
       .join('\n');
 
-    const spot = await regenerateSpot({
+    // Everything else already in the trip, plus what the user rejected for this
+    // stop earlier, so "換一個" never bounces back to a place they already have.
+    const rejectedTitles = Array.isArray(rejected_titles)
+      ? rejected_titles.slice(0, 20).map((title: unknown) => String(title ?? '')).filter(Boolean)
+      : [];
+    const excludeTitles = [
+      ...normalizedNodes.filter((node) => node.node_id !== String(node_id)).map((node) => node.title),
+      ...rejectedTitles,
+    ];
+
+    const result = await regenerateSpot({
       destination: String(destination ?? ''),
       day: Number(day ?? 1),
       currentDate: current_date ? String(current_date) : undefined,
@@ -153,18 +170,36 @@ Do NOT include any extra text, markdown formatting, explanations, or labels. Onl
       currentTitle: String(current_title ?? ''),
       currentCategory: current_category ? String(current_category) : undefined,
       notes: notes ? String(notes) : undefined,
+      reason: reason ? String(reason) : undefined,
+      excludeTitles,
+      tripTotalDays: normalizedNodes.reduce((max, node) => Math.max(max, node.day), Number(day ?? 1)),
       preserveTimeWindow: preserve_time_window !== false,
       previousNode,
       nextNode,
       travelFactsContext,
     });
 
-    if (!spot) {
+    // Anonymous usage stats: which reasons people pick and whether AI delivered.
+    // No user, trip or place names, only known reason keys.
+    console.info(JSON.stringify({
+      event: 'itinerary.spot_regenerate',
+      outcome: result.ok ? 'replaced' : 'error' in result ? result.error : 'unknown',
+      reason_keys: sanitizeReasonKeys(reason_keys),
+      has_custom_reason: has_custom_reason === true,
+      category: current_category ? String(current_category).slice(0, 32) : 'other',
+      rejected_count: rejectedTitles.length,
+    }));
+
+    if (result.ok === false) {
+      if ('error' in result && result.error === 'no_alternative') {
+        res.status(422).json({ status: 'error', code: 'NO_ALTERNATIVE', message: 'AI 暫時找不到更合適的替代景點，換個原因再試試看。' });
+        return;
+      }
       res.status(503).json({ status: 'error', message: 'AI 服務目前無法使用，請稍後再試' });
       return;
     }
 
-    res.json({ status: 'success', data: spot });
+    res.json({ status: 'success', data: 'spot' in result ? result.spot : null });
   });
 
   app.post('/api/generate/packing-list', guestAiLimiter, aiLimiter, async (req, res) => {
@@ -189,6 +224,12 @@ Do NOT include any extra text, markdown formatting, explanations, or labels. Onl
     try {
       const { generateChatResponse } = await import('../services/aiService');
       const response = await generateChatResponse(message, history, context);
+      if (response.flight) {
+        const existing = typeof context?.flightId === 'string' && /^[\da-f-]{36}$/i.test(context.flightId)
+          ? context.flightId : undefined;
+        response.flightId = existing ?? randomUUID();
+        if (!existing) console.info(JSON.stringify({ event: 'assistant_flight_requested', id: response.flightId }));
+      }
       res.json({ status: 'success', data: response });
     } catch (err: any) {
       if (err?.message === 'ALL_MODELS_RATE_LIMITED') {

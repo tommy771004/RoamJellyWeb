@@ -137,6 +137,8 @@ export const itineraryNodes = pgTable('itinerary_nodes', {
   aiNote: text('ai_note'),
   intensity: varchar('intensity', { length: 32 }),
   isVisited: boolean('is_visited').default(false).notNull(),
+  /** User pinned this stop: AI re-planning keeps it untouched. */
+  isLocked: boolean('is_locked').default(false).notNull(),
   transportToNext: text('transport_to_next'),
   imageUrl: text('image_url'),
   attachments: jsonb('attachments'),

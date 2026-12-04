@@ -1,11 +1,11 @@
 {
     "schema_version": 2,
-    "commit": "8d6c70badbb5f31a2fdb5ee82b415683528a6574",
-    "indexed_at": "2026-08-13T08:38:12Z",
+    "commit": "3174b47fbbd85095b07c37713fa770e5a1122714",
+    "indexed_at": "2026-12-04T03:15:34Z",
     "project": "Users-xieyuanyou-Documents-RoamJellyWeb",
-    "nodes": 3664,
-    "edges": 6963,
-    "original_size": 10223616,
-    "compressed_size": 1856681,
+    "nodes": 3738,
+    "edges": 10918,
+    "original_size": 16318464,
+    "compressed_size": 2751591,
     "compression_level": 3
 }

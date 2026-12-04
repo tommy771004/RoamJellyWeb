@@ -1,3 +1,4 @@
+import type { AssistantContext, AssistantMessage, AssistantResponse } from '../types/assistant';
 import type { ItineraryNode, ItineraryPlannerForm } from '../types/workflow';
 import { getStoredToken } from './workflowApi';
 
@@ -22,6 +23,13 @@ export interface SuggestItineraryInput {
     rangeStartDay?: number;
     rangeEndDay?: number;
     selectedDay?: number;
+    /** Whole-trip length, so a re-planned middle day is not treated as the departure day. */
+    tripTotalDays?: number;
+    /** selected_day only: stops the user keeps; AI fills the rest of the day around them. */
+    keepSpots?: Array<{ time?: string; title: string; category?: string }>;
+    /** selected_day only: stops the user wants gone; AI must not suggest them again. */
+    replaceSpots?: Array<{ time?: string; title: string; category?: string }>;
+    reason?: string;
   };
 }
 
@@ -236,36 +244,11 @@ function pickIcon(value: unknown, category: string): string {
   return CATEGORY_ICON_MAP[category] ?? '📍';
 }
 
-export interface ChatMessageParam {
-  role: 'user' | 'assistant';
-  content: string;
-}
-
-export interface ChatResponseData {
-  text: string;
-  suggestedType: 'flights' | 'packing-list' | 'activities' | 'none';
-  flights?: Array<{
-    provider: string;
-    time: string;
-    price: number;
-    from: string;
-    to: string;
-    stops: number;
-  }>;
-  packingList?: string[];
-  activities?: Array<{
-    title: string;
-    time?: string;
-    description: string;
-    category?: string;
-  }>;
-}
-
 export async function suggestChatAssistantResponse(
   message: string,
-  history: ChatMessageParam[],
-  context?: { activeDestination?: string; activeDays?: number }
-): Promise<ChatResponseData> {
+  history: AssistantMessage[],
+  context?: AssistantContext
+): Promise<AssistantResponse> {
   const token = getStoredToken();
   const res = await fetch('/api/generate/chat', {
     method: 'POST',
@@ -285,7 +268,7 @@ export async function suggestChatAssistantResponse(
 
   const json = await res.json();
   if (json.status === 'success' && json.data) {
-    return json.data as ChatResponseData;
+    return json.data as AssistantResponse;
   }
   throw new Error('AI response missing chat data');
 }

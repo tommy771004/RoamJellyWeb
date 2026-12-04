@@ -290,6 +290,7 @@ export default function HomeTab({
 
   const {
     searchForm,
+    pendingAssistantSearch,
     updateField,
     results,
     setResults,
@@ -1253,6 +1254,7 @@ export default function HomeTab({
   }, [isOffline, searchForm]);
 
   const handleSearch = async () => {
+    if (searchBlockReason) return;
     if (!DATE_REGEX.test(searchForm.date.trim())) {
       setDateError("日期格式需為 YYYY-MM-DD，例如 2025-08-01");
       return;
@@ -1271,11 +1273,24 @@ export default function HomeTab({
     searchAbortRef.current = controller;
     const hadSearched = hasSearched;
 
+    const submitted = {
+      from: searchForm.from.trim(), to: searchForm.to.trim(), date: searchForm.date.trim(),
+      tripType: searchForm.tripType, returnDate: searchForm.tripType === 'roundtrip' ? searchForm.returnDate.trim() : '',
+    };
+    const handoff = useSearchStore.getState().assistantSearch;
+    const fields = (['from', 'to', 'date', 'tripType', 'returnDate'] as const)
+      .filter((field) => handoff?.original[field]);
+    const assistant = handoff ? {
+      id: handoff.id,
+      prefilled: fields.length,
+      corrected: fields.filter((field) => handoff.original[field] !== submitted[field]).length,
+    } : undefined;
+    useSearchStore.setState({ lastSubmittedSearch: submitted, assistantSearch: undefined });
     setHasSearched(true);
     setLoading(true);
     setSearchError(null);
     try {
-      const result = await searchOffers(searchForm, { signal: controller.signal });
+      const result = await searchOffers(submitted, { signal: controller.signal, assistant });
       setResults(result);
       // A light tap when results land: the wait is long enough that people
       // look away, and the tap says "it's here" before they look back.
@@ -1306,6 +1321,19 @@ export default function HomeTab({
       }
     }
   };
+
+  useEffect(() => {
+    const pending = useSearchStore.getState().pendingAssistantSearch;
+    if (!pending) return;
+    useSearchStore.setState({ pendingAssistantSearch: null });
+    setIsHeroExpanded(true);
+    if (pending === 'search' && !searchBlockReason) void handleSearch();
+    else {
+      searchAbortRef.current?.abort();
+      setHasSearched(false);
+      setDateError(null);
+    }
+  }, [pendingAssistantSearch, handleSearch]);
 
   const cancelSearch = () => {
     selectionHaptic();
@@ -1506,11 +1534,11 @@ export default function HomeTab({
           <div
             className={`relative z-20 transition-opacity duration-300 ${loading ? "opacity-60 pointer-events-none" : ""}`}
           >
-            {/* Compact search summary bar — mobile only, shown after search */}
+            {/* Compact search summary bar, shown after search */}
             {!isHeroExpanded && (
               <button
                 onClick={() => setIsHeroExpanded(true)}
-                className="relative z-20 md:hidden w-full flex items-center gap-2.5 rounded-[28px] border border-white/85 bg-[rgba(255,255,255,0.82)] px-4 py-3 shadow-[0_12px_30px_rgba(14,165,233,0.12)] backdrop-blur-[20px]"
+                className="relative z-20 mx-auto w-full max-w-3xl flex items-center gap-2.5 rounded-[28px] border border-white/85 bg-[rgba(255,255,255,0.82)] px-4 py-3 shadow-[0_12px_30px_rgba(14,165,233,0.12)] backdrop-blur-[20px]"
               >
                 <PlaneTakeoff size={16} className="shrink-0 text-sky-600" />
                 <span className="flex-1 text-left text-[14px] font-black text-slate-900 truncate">
@@ -2622,6 +2650,13 @@ export default function HomeTab({
             <div
               className={`transition-opacity duration-300 ${loading ? "opacity-30 pointer-events-none" : ""}`}
             >
+              {hasSearched && !loading && !searchError && results.some((flight) => flight.quoteSource) && (
+                <p className="mb-3 px-2 text-xs text-slate-600 dark:text-slate-300">
+                  {Array.from(new Set(results.filter((flight) => flight.quoteSource && flight.quotedAt).map(
+                    (flight) => `${flight.quoteSource} · ${new Date(flight.quotedAt!).toLocaleString()}`,
+                  ))).join('｜')}
+                </p>
+              )}
               {searchError && !loading ? (
                 <div className="flex flex-col items-center justify-center p-8 bg-white/50 dark:bg-slate-800/50 backdrop-blur-md rounded-[24px] border border-slate-200/50 dark:border-slate-700/50 shadow-[0_2px_12px_rgba(15,23,42,0.03)] my-4 text-center">
                   <div className="w-12 h-12 bg-rose-100 dark:bg-rose-900/40 rounded-full flex items-center justify-center mb-4 border border-rose-200 dark:border-rose-800/60 shadow-sm">
@@ -2814,6 +2849,9 @@ export default function HomeTab({
                         {t('str_4ca52765')}</h3>
                       <p className="text-slate-500 dark:text-slate-400 font-bold max-w-xs text-center leading-relaxed text-[13px]">
                         {t('str_647cfb13')}</p>
+                      <button type="button" onClick={() => void handleSearch()} className="mt-4 rounded-xl border border-slate-300 px-4 py-2 text-sm font-bold text-slate-700 dark:text-white">
+                        {t('str_43cfaff2')}
+                      </button>
                     </motion.div>
                   ) : !hasSearched && !loading ? (
                     <motion.div

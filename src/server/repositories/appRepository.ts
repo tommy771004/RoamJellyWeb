@@ -1,4 +1,5 @@
 import { eq, and, inArray, asc, isNull, isNotNull, sql } from 'drizzle-orm';
+import { randomUUID } from 'node:crypto';
 import { db } from '../db/client';
 import * as schema from '../db/schema';
 import { settleBalances, type Settlement } from './settlement';
@@ -86,6 +87,7 @@ const itineraryNodeSelectBase = {
   aiNote: schema.itineraryNodes.aiNote,
   intensity: schema.itineraryNodes.intensity,
   isVisited: schema.itineraryNodes.isVisited,
+  isLocked: schema.itineraryNodes.isLocked,
   transportToNext: schema.itineraryNodes.transportToNext,
   imageUrl: schema.itineraryNodes.imageUrl,
   linkedFactId: schema.itineraryNodes.linkedFactId,
@@ -116,6 +118,7 @@ function buildItineraryNodeWritePayload(tripId: string, node: any, includeAttach
     aiNote: node.ai_note ?? node.aiNote,
     intensity: node.intensity,
     isVisited: node.is_visited ?? false,
+    isLocked: node.is_locked ?? false,
     transportToNext: node.transport_to_next,
     imageUrl: node.image_url,
     linkedFactId: node.linkedFactId || node.linked_fact_id,
@@ -136,6 +139,7 @@ function buildItineraryNodeWritePayload(tripId: string, node: any, includeAttach
     aiNote: values.aiNote,
     intensity: values.intensity,
     isVisited: values.isVisited,
+    isLocked: values.isLocked,
     transportToNext: values.transportToNext,
     imageUrl: values.imageUrl,
     linkedFactId: values.linkedFactId,
@@ -886,6 +890,15 @@ export class AppRepository {
       })));
     }
     return true;
+  }
+
+  async appendChecklist(tripId: string, items: string[]) {
+    const rows = items.map((content) => ({ tripId, content, completed: false, category: 'other' }));
+    if (this.db) {
+      await this.db.insert(schema.checklistItems).values(rows);
+    } else {
+      this.memoryChecklistItems.push(...rows.map((row) => ({ ...row, id: randomUUID() })));
+    }
   }
 
   async addLedgerExpense(tripId: string, expense: any) {
