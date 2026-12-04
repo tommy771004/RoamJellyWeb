@@ -1,8 +1,9 @@
-import { isDateOnly, type AssistantContext, type AssistantMessage, type AssistantResponse, type FlightSearch, type WeatherRequest } from '../../types/assistant';
+import { canSearchFlights, isDateOnly, type AssistantContext, type AssistantMessage, type AssistantResponse, type FlightSearch, type WeatherRequest } from '../../types/assistant';
 import { KNOWN_ROUTES } from '../seo/cities';
 import { timeDifferenceFromTaiwanZh } from '../seo/routeFlightFacts';
 import { fetchOpenRouterWithFallback } from './openrouterHelper';
 import { robustJSONParse } from './aiItineraryService';
+import { asksForFlightResults, mentionsFlights, parseFlightQuery, taipeiToday } from './assistantIntent';
 
 const apiKey = process.env.OPENROUTER_API_KEY;
 
@@ -161,6 +162,22 @@ export async function generateChatResponse(
   const difference = knownTaiwanTimeDifference(normalizedQuery);
   if (difference) return difference;
 
+  // "幫我找明天飛福岡的機票": readable without the model, so it never fails on a busy model.
+  const today = taipeiToday();
+  const localFlight = parseFlightQuery(normalizedQuery, today);
+  if (localFlight) return flightReply(localFlight, context?.flight);
+
+  // "顯示列表" / "最便宜的" right after a flight search: hand the same search to the price page.
+  if (context?.flight?.to && asksForFlightResults(normalizedQuery)) {
+    const reply = flightReply({}, context.flight);
+    if (reply.flight && canSearchFlights(reply.flight)) {
+      const { from, to, date, returnDate, tripType } = reply.flight;
+      reply.text = `聊天室不直接列出航班報價，以免顯示過期的價格。點「到機票比價查詢」，會用 ${from} → ${to}、${date}${returnDate ? ` ～ ${returnDate}` : ''}${tripType === 'roundtrip' ? '來回' : '單程'}的條件顯示完整航班列表。`;
+    }
+    return reply;
+  }
+
+  let modelFailed = false;
   if (apiKey) {
     try {
       const now = new Date();
@@ -201,6 +218,7 @@ For an in-scope request, return a valid JSON object with scope "travel" and only
 Ensure:
 - Use the supplied current instant for local-time and time-zone questions. Ask for the city or time zone if it is unclear.
 - For flight search, use suggestedType "flights", including follow-ups such as "桃園", "改大阪", and "回程晚一天" when continuing a flight search.
+- A follow-up that asks to show, list or compare the results of the current flight search (such as "顯示列表", "幫我查", "有哪些航班", "最便宜的") continues that flight task: return suggestedType "flights" with the same flight fields. Never answer such a follow-up with scope "unclear".
 - Complete the flight object from explicitly stated or previously confirmed details. Omit unknowns. For a correction only change relevant fields. A return date implies roundtrip. Resolve relative dates and dates without a year using the stated local date. Keep city choices such as 東京 unless the user specifies an airport. An active trip can supply destination and dates when the user refers to that trip. Never use current location as the departure airport.
 - For weather questions return weather parameters only. Set currentLocation true for the user's present location; otherwise set city to the named place or the conversation's clearly referenced destination. Omit city when unclear. Use the selected trip dates when the user asks about that trip's weather. Preserve the latest weather request on date-only follow-ups. Use location true when the user asks where they are.
 - Use plan for requests to build a new itinerary. Include only specified or confirmed fields. Include must-see spots as a comma-separated string.
@@ -225,7 +243,11 @@ Ensure:
       ], { totalBudgetMs: 20_000 });
 
       const parsed = robustJSONParse(text, false) as (AssistantResponse & { scope?: unknown }) | null;
-      if (parsed?.scope !== 'travel') return scopeReply;
+      if (!parsed || typeof parsed !== 'object' || typeof parsed.scope !== 'string') {
+        modelFailed = true;
+        throw new Error('ASSISTANT_REPLY_UNREADABLE');
+      }
+      if (parsed.scope !== 'travel') return scopeReply;
       if (parsed.suggestedType === 'flights') {
         return flightReply(parsed?.flight, context?.flight);
       }
@@ -249,8 +271,14 @@ Ensure:
         };
       }
     } catch (error) {
+      modelFailed = true;
       console.error('Assistant response failed:', error);
     }
+  }
+
+  // The model was unavailable: keep obvious flight requests going instead of resetting the chat.
+  if (modelFailed && mentionsFlights(normalizedQuery)) {
+    return flightReply({}, context?.flight);
   }
 
   // Without a classified reply, only recognize complete, unambiguous travel shortcuts.
@@ -301,5 +329,11 @@ Ensure:
     };
   }
 
+  if (modelFailed) {
+    return {
+      text: 'Jelly 這次沒能順利回覆，請再傳一次，或換個說法試試。',
+      suggestedType: 'none',
+    };
+  }
   return scopeReply;
 }

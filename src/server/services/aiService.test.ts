@@ -52,3 +52,29 @@ test('a short travel follow-up keeps the task and sends history with its origina
   assert.equal(difference.text, '東京比台灣快 1 小時。');
   assert.equal(fetch.mock.callCount(), 1);
 });
+
+test('a full flight request works without calling the model', async (t) => {
+  const fetch = stubModel(t, { scope: 'unclear' });
+  const result = await generateChatResponse('幫我找明天飛福岡的機票', []);
+  assert.equal(result.suggestedType, 'flights');
+  assert.equal(result.flight?.to, '福岡');
+  assert.match(result.flight?.date ?? '', /^\d{4}-\d{2}-\d{2}$/);
+  assert.equal(fetch.mock.callCount(), 0);
+});
+
+test('asking for the list after a flight search hands the same search to the price page', async (t) => {
+  const fetch = stubModel(t, { scope: 'unclear' });
+  const flight = { from: '台北', to: '福岡', date: '2026-12-05', tripType: 'oneway' as const };
+  const result = await generateChatResponse('你幫我查顯示列表', [], { flight });
+  assert.equal(result.suggestedType, 'flights');
+  assert.deepEqual(result.flight, flight);
+  assert.match(result.text, /到機票比價查詢/);
+  assert.equal(fetch.mock.callCount(), 0);
+});
+
+test('a failed model call asks to retry instead of resetting to the introduction', async (t) => {
+  t.mock.method(globalThis, 'fetch', async () => new Response('oops', { status: 500 }));
+  const result = await generateChatResponse('推薦福岡適合下雨天的地方', []);
+  assert.doesNotMatch(result.text, /Jelly 旅遊助理/);
+  assert.match(result.text, /再傳一次/);
+});

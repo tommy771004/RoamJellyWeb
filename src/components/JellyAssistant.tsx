@@ -125,12 +125,16 @@ export default function JellyAssistant({ available }: { available: boolean }) {
     const days = forecast.daily.filter((day) => day.date >= date && day.date <= endDate);
     const period = date === endDate ? date : `${date} ～ ${endDate}`;
     const available = `可查日期為 ${forecast.daily[0].date} ～ ${forecast.daily.at(-1)?.date}。`;
-    const summary = days.map((day) => `${day.date}  ${day.temp_min}–${day.temp_max}°C  降雨 ${day.rain_prob}%`).join('\n');
+    // One day: the heading already has the date. Several days: short M/D per line.
+    const summary = days.map((day) => {
+      const reading = `${day.temp_min}–${day.temp_max}°C・降雨 ${day.rain_prob}%`;
+      return date === endDate ? reading : `${Number(day.date.slice(5, 7))}/${Number(day.date.slice(8, 10))}  ${reading}`;
+    }).join('\n');
     const coverage = days[0]?.date === date && days.at(-1)?.date === endDate ? '' : `
 部分日期超出預報範圍。${available}`;
     const time = forecast.fetchedAt
       ? `
-查詢時間 ${new Date(forecast.fetchedAt).toLocaleString('zh-TW', { timeZone: forecast.timezone })}`
+資料時間 ${new Date(forecast.fetchedAt).toLocaleTimeString('zh-TW', { timeZone: forecast.timezone, hour: '2-digit', minute: '2-digit', hour12: false })}`
       : '';
     appendReply({
       text: days.length ? `${city}｜${period}
@@ -507,7 +511,7 @@ ${summary}${coverage}${time}` : `${city}｜${period}
                               }} className="rounded-xl bg-sky-800 px-3 py-2 font-semibold text-white">
                                 在工具盒查看天氣
                               </button>
-                            ) : (
+                            ) : message === messages.at(-1) ? (
                               <>
                                 {message.weather?.city && !message.weather.currentLocation && (
                                   <button type="button" disabled={isTyping} onClick={() => void lookupCity(message.weather!.city!, message.weather)} className="rounded-xl border border-sky-200 px-3 py-2">
@@ -526,7 +530,7 @@ ${summary}${coverage}${time}` : `${city}｜${period}
                                   </form>
                                 )}
                               </>
-                            )}
+                            ) : null}
                           </div>
                         )}
 
