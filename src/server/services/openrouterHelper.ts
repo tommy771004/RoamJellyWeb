@@ -27,6 +27,12 @@ export const FREE_MODELS = [
   'nvidia/nemotron-3.5-lightning:free',
   'nvidia/nemotron-3-ultra-550b-a55b:free',
   'dots-studio/dots-3-note-preview:free',
+  'recursive/flint-v1.1:free',
+  'scaledown/toolcall:free',
+  'perplexity/pplx-decider-v1.3:free',
+  'perplexity/pplx-decider-flash-v1.3:free',
+  'antdigital/lingdt-decision-fast-1.0:free',
+  'baidu/ernie-5.5-flash-preview:free'
 ];
 
 // WARNING: PAID models — only used when ALLOW_PAID_FALLBACK=true.
