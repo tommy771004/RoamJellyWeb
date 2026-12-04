@@ -1244,15 +1244,11 @@ export function parseJourneyResponses(
 }
 
 // ---------------------------------------------------------------------------
-// Shared browser
+// Browser
 // ---------------------------------------------------------------------------
-// A round-trip search scrapes both legs at once. Each scrape used to launch
-// its own Chromium; two at a time is heavy on a small instance and a crash
-// there silently turned one leg into fallback data. Concurrent scrapes now
-// share one browser (one context each) and it closes when the last finishes.
-
-let sharedBrowser: Promise<playwrightCore.Browser> | null = null;
-let sharedBrowserUsers = 0;
+// Each scrape launches its own Chromium. @sparticuz/chromium runs with
+// --single-process, so one context closing can take down a browser that other
+// scrapes are still using ("browser has been closed" -> 0 rows).
 
 function launchBrowser(): Promise<playwrightCore.Browser> {
   const isVercel = !!process.env.VERCEL;
@@ -1269,38 +1265,6 @@ function launchBrowser(): Promise<playwrightCore.Browser> {
       ],
     });
   })();
-}
-
-async function acquireBrowser(): Promise<playwrightCore.Browser> {
-  sharedBrowserUsers += 1;
-  if (!sharedBrowser) {
-    sharedBrowser = launchBrowser();
-    sharedBrowser.catch(() => {
-      sharedBrowser = null;
-    });
-  }
-  try {
-    const browser = await sharedBrowser;
-    if (browser.isConnected()) return browser;
-    // Crashed while shared: start a fresh one for this and later callers.
-    sharedBrowser = launchBrowser();
-    return await sharedBrowser;
-  } catch (error) {
-    sharedBrowserUsers -= 1;
-    throw error;
-  }
-}
-
-async function releaseBrowser(): Promise<void> {
-  sharedBrowserUsers = Math.max(0, sharedBrowserUsers - 1);
-  if (sharedBrowserUsers > 0 || !sharedBrowser) return;
-  const pending = sharedBrowser;
-  sharedBrowser = null;
-  try {
-    await (await pending).close();
-  } catch {
-    /* already gone */
-  }
 }
 
 const BROWSER_ARGS = [
@@ -1525,7 +1489,7 @@ export async function scrapeTripFlights(
   const parsedFromApi = () => parseJourneyResponses(capturedApiData, url, origin, destination, date, maxFlights);
 
   try {
-    browser = await acquireBrowser();
+    browser = await launchBrowser();
 
     // ── Context setup ─────────────────────────────────────────────────────
     context = await browser.newContext({
@@ -1705,7 +1669,7 @@ export async function scrapeTripFlights(
     return [];
   } finally {
     if (context) await context.close().catch(() => {});
-    if (browser) await releaseBrowser();
+    if (browser) await browser.close().catch(() => {});
   }
 }
 
