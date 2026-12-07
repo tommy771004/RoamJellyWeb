@@ -1484,7 +1484,7 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
   },
   "tpe-nrt": {
     "slug": "tpe-nrt",
-    "fetchedAt": "2026-11-29T23:51:20.838Z",
+    "fetchedAt": "2026-12-07T00:02:08.779Z",
     "flights": [
       {
         "airline": "樂桃航空",
@@ -1492,8 +1492,8 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "02:25",
         "arrival": "06:30",
         "durationMin": 185,
-        "price": 6790,
-        "departureDate": "2026-12-20"
+        "price": 4330,
+        "departureDate": "2026-12-28"
       },
       {
         "airline": "捷星日本",
@@ -1501,8 +1501,8 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "02:30",
         "arrival": "06:35",
         "durationMin": 185,
-        "price": 5341,
-        "departureDate": "2026-12-20"
+        "price": 4142,
+        "departureDate": "2026-12-28"
       },
       {
         "airline": "臺灣虎航",
@@ -1510,8 +1510,8 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "06:35",
         "arrival": "10:35",
         "durationMin": 180,
-        "price": 5527,
-        "departureDate": "2026-12-20"
+        "price": 4236,
+        "departureDate": "2026-12-28"
       },
       {
         "airline": "酷航",
@@ -1519,8 +1519,8 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "06:50",
         "arrival": "10:55",
         "durationMin": 185,
-        "price": 4912,
-        "departureDate": "2026-12-20"
+        "price": 3681,
+        "departureDate": "2026-12-28"
       },
       {
         "airline": "長榮航空",
@@ -1528,8 +1528,8 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "07:55",
         "arrival": "12:00",
         "durationMin": 185,
-        "price": 11588,
-        "departureDate": "2026-12-20"
+        "price": 11324,
+        "departureDate": "2026-12-28"
       },
       {
         "airline": "星宇航空",
@@ -1537,8 +1537,8 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "08:25",
         "arrival": "12:35",
         "durationMin": 190,
-        "price": 10607,
-        "departureDate": "2026-12-20"
+        "price": 10636,
+        "departureDate": "2026-12-28"
       },
       {
         "airline": "長榮航空",
@@ -1546,8 +1546,8 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "08:50",
         "arrival": "12:55",
         "durationMin": 185,
-        "price": 10089,
-        "departureDate": "2027-01-13"
+        "price": 11254,
+        "departureDate": "2026-12-28"
       },
       {
         "airline": "中華航空",
@@ -1555,8 +1555,17 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "09:30",
         "arrival": "13:30",
         "durationMin": 180,
-        "price": 10139,
-        "departureDate": "2027-01-13"
+        "price": 11310,
+        "departureDate": "2026-12-28"
+      },
+      {
+        "airline": "星宇航空",
+        "flightNumber": "JX1800",
+        "departure": "10:00",
+        "arrival": "14:10",
+        "durationMin": 190,
+        "price": 8030,
+        "departureDate": "2026-12-28"
       },
       {
         "airline": "星宇航空",
@@ -1564,8 +1573,8 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "10:10",
         "arrival": "14:20",
         "durationMin": 190,
-        "price": 10607,
-        "departureDate": "2026-12-20"
+        "price": 10235,
+        "departureDate": "2026-12-28"
       },
       {
         "airline": "樂桃航空",
@@ -1573,8 +1582,8 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "10:40",
         "arrival": "14:55",
         "durationMin": 195,
-        "price": 6790,
-        "departureDate": "2026-12-20"
+        "price": 4493,
+        "departureDate": "2026-12-28"
       },
       {
         "airline": "日本航空",
@@ -1582,17 +1591,8 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "10:40",
         "arrival": "14:40",
         "durationMin": 180,
-        "price": 12307,
-        "departureDate": "2026-12-20"
-      },
-      {
-        "airline": "泰國獅航",
-        "flightNumber": "SL394",
-        "departure": "12:10",
-        "arrival": "16:25",
-        "durationMin": 195,
-        "price": 4489,
-        "departureDate": "2026-12-20"
+        "price": 9739,
+        "departureDate": "2026-12-28"
       },
       {
         "airline": "中華航空",
@@ -1600,8 +1600,8 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "12:35",
         "arrival": "16:35",
         "durationMin": 180,
-        "price": 9515,
-        "departureDate": "2027-01-13"
+        "price": 9071,
+        "departureDate": "2026-12-28"
       },
       {
         "airline": "捷星日本",
@@ -1609,8 +1609,8 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "12:50",
         "arrival": "16:55",
         "durationMin": 185,
-        "price": 4400,
-        "departureDate": "2026-12-20"
+        "price": 3687,
+        "departureDate": "2026-12-28"
       },
       {
         "airline": "國泰航空",
@@ -1618,8 +1618,26 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "12:50",
         "arrival": "16:50",
         "durationMin": 180,
-        "price": 11033,
-        "departureDate": "2026-12-20"
+        "price": 11746,
+        "departureDate": "2026-12-28"
+      },
+      {
+        "airline": "泰國獅航",
+        "flightNumber": "SL394",
+        "departure": "13:00",
+        "arrival": "17:15",
+        "durationMin": 195,
+        "price": 4118,
+        "departureDate": "2026-12-28"
+      },
+      {
+        "airline": "臺灣虎航",
+        "flightNumber": "IT202",
+        "departure": "13:30",
+        "arrival": "17:30",
+        "durationMin": 180,
+        "price": 4751,
+        "departureDate": "2026-12-28"
       },
       {
         "airline": "中華航空",
@@ -1627,8 +1645,17 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "14:25",
         "arrival": "18:30",
         "durationMin": 185,
-        "price": 9515,
-        "departureDate": "2026-12-20"
+        "price": 8603,
+        "departureDate": "2026-12-28"
+      },
+      {
+        "airline": "酷航",
+        "flightNumber": "TR874",
+        "departure": "14:30",
+        "arrival": "18:30",
+        "durationMin": 180,
+        "price": 3706,
+        "departureDate": "2026-12-28"
       },
       {
         "airline": "星宇航空",
@@ -1636,8 +1663,8 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "15:00",
         "arrival": "19:00",
         "durationMin": 180,
-        "price": 9207,
-        "departureDate": "2026-12-20"
+        "price": 8451,
+        "departureDate": "2026-12-28"
       },
       {
         "airline": "長榮航空",
@@ -1645,17 +1672,8 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "15:20",
         "arrival": "19:20",
         "durationMin": 180,
-        "price": 9247,
-        "departureDate": "2026-12-20"
-      },
-      {
-        "airline": "臺灣虎航",
-        "flightNumber": "IT202",
-        "departure": "15:35",
-        "arrival": "19:35",
-        "durationMin": 180,
-        "price": 6018,
-        "departureDate": "2026-12-20"
+        "price": 10348,
+        "departureDate": "2026-12-28"
       },
       {
         "airline": "中華航空",
@@ -1663,8 +1681,17 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "16:25",
         "arrival": "20:30",
         "durationMin": 185,
-        "price": 9244,
-        "departureDate": "2026-12-20"
+        "price": 11030,
+        "departureDate": "2026-12-28"
+      },
+      {
+        "airline": "捷星日本",
+        "flightNumber": "GK016",
+        "departure": "16:45",
+        "arrival": "20:55",
+        "durationMin": 190,
+        "price": 3929,
+        "departureDate": "2026-12-28"
       },
       {
         "airline": "樂桃航空",
@@ -1672,8 +1699,8 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "17:15",
         "arrival": "21:30",
         "durationMin": 195,
-        "price": 5371,
-        "departureDate": "2026-12-20"
+        "price": 3953,
+        "departureDate": "2026-12-28"
       }
     ]
   },
