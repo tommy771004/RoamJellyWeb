@@ -5,7 +5,7 @@ import type { RouteFlightSnapshot } from '../server/seo/routeFlightFacts';
 export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
   "tpe-bkk": {
     "slug": "tpe-bkk",
-    "fetchedAt": "2026-11-29T23:52:46.117Z",
+    "fetchedAt": "2026-12-14T07:33:30.924Z",
     "flights": [
       {
         "airline": "中華航空",
@@ -13,8 +13,17 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "07:00",
         "arrival": "09:50",
         "durationMin": 230,
-        "price": 9052,
-        "departureDate": "2027-01-13"
+        "price": 10765,
+        "departureDate": "2027-01-28"
+      },
+      {
+        "airline": "長榮航空",
+        "flightNumber": "BR075",
+        "departure": "07:40",
+        "arrival": "10:45",
+        "durationMin": 245,
+        "price": 13841,
+        "departureDate": "2027-01-28"
       },
       {
         "airline": "長榮航空",
@@ -22,8 +31,8 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "07:55",
         "arrival": "10:50",
         "durationMin": 235,
-        "price": 13567,
-        "departureDate": "2026-12-20"
+        "price": 14026,
+        "departureDate": "2027-01-04"
       },
       {
         "airline": "長榮航空",
@@ -31,8 +40,8 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "08:05",
         "arrival": "11:10",
         "durationMin": 245,
-        "price": 9308,
-        "departureDate": "2027-01-13"
+        "price": 13969,
+        "departureDate": "2027-01-04"
       },
       {
         "airline": "長榮航空",
@@ -40,8 +49,8 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "08:25",
         "arrival": "11:30",
         "durationMin": 245,
-        "price": 7196,
-        "departureDate": "2027-01-13"
+        "price": 13851,
+        "departureDate": "2027-01-04"
       },
       {
         "airline": "星宇航空",
@@ -49,8 +58,8 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "09:25",
         "arrival": "12:35",
         "durationMin": 250,
-        "price": 13932,
-        "departureDate": "2026-12-20"
+        "price": 11438,
+        "departureDate": "2027-01-04"
       },
       {
         "airline": "長榮航空",
@@ -58,8 +67,8 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "09:45",
         "arrival": "12:50",
         "durationMin": 245,
-        "price": 7196,
-        "departureDate": "2027-01-13"
+        "price": 13816,
+        "departureDate": "2027-01-04"
       },
       {
         "airline": "中華航空",
@@ -67,8 +76,8 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "10:05",
         "arrival": "13:05",
         "durationMin": 240,
-        "price": 9052,
-        "departureDate": "2026-12-20"
+        "price": 11517,
+        "departureDate": "2027-01-04"
       },
       {
         "airline": "星宇航空",
@@ -76,8 +85,8 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "13:25",
         "arrival": "16:30",
         "durationMin": 245,
-        "price": 6203,
-        "departureDate": "2027-01-13"
+        "price": 13920,
+        "departureDate": "2027-01-04"
       },
       {
         "airline": "中華航空",
@@ -85,8 +94,8 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "13:50",
         "arrival": "16:45",
         "durationMin": 235,
-        "price": 6263,
-        "departureDate": "2026-12-20"
+        "price": 14052,
+        "departureDate": "2027-01-28"
       },
       {
         "airline": "長榮航空",
@@ -94,17 +103,17 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "13:55",
         "arrival": "16:50",
         "durationMin": 235,
-        "price": 13567,
-        "departureDate": "2026-12-20"
+        "price": 14107,
+        "departureDate": "2027-01-28"
       },
       {
         "airline": "泰國越捷航空",
         "flightNumber": "VZ567",
-        "departure": "15:20",
-        "arrival": "18:25",
-        "durationMin": 245,
-        "price": 4287,
-        "departureDate": "2026-12-20"
+        "departure": "15:15",
+        "arrival": "18:10",
+        "durationMin": 235,
+        "price": 6192,
+        "departureDate": "2027-01-28"
       },
       {
         "airline": "長榮航空",
@@ -112,8 +121,8 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "18:50",
         "arrival": "21:45",
         "durationMin": 235,
-        "price": 13567,
-        "departureDate": "2026-12-20"
+        "price": 13891,
+        "departureDate": "2027-01-28"
       },
       {
         "airline": "泰國越捷航空",
@@ -121,8 +130,8 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "19:00",
         "arrival": "22:00",
         "durationMin": 240,
-        "price": 3887,
-        "departureDate": "2026-12-20"
+        "price": 6167,
+        "departureDate": "2027-01-28"
       },
       {
         "airline": "泰國越捷航空",
@@ -130,8 +139,8 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "19:50",
         "arrival": "22:50",
         "durationMin": 240,
-        "price": 3568,
-        "departureDate": "2027-01-13"
+        "price": 4812,
+        "departureDate": "2027-01-28"
       },
       {
         "airline": "長榮航空",
@@ -139,8 +148,17 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "20:45",
         "arrival": "23:40",
         "durationMin": 235,
-        "price": 6257,
-        "departureDate": "2027-01-13"
+        "price": 11294,
+        "departureDate": "2027-01-04"
+      },
+      {
+        "airline": "長榮航空",
+        "flightNumber": "BR061",
+        "departure": "22:30",
+        "arrival": "01:25",
+        "durationMin": 235,
+        "price": 9247,
+        "departureDate": "2027-01-28"
       },
       {
         "airline": "中華航空",
@@ -148,14 +166,14 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "22:30",
         "arrival": "01:35",
         "durationMin": 245,
-        "price": 6020,
-        "departureDate": "2026-12-20"
+        "price": 8217,
+        "departureDate": "2027-01-28"
       }
     ]
   },
   "tpe-ceb": {
     "slug": "tpe-ceb",
-    "fetchedAt": "2026-11-29T23:58:35.841Z",
+    "fetchedAt": "2026-12-14T07:39:57.509Z",
     "flights": [
       {
         "airline": "星宇航空",
@@ -163,8 +181,8 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "06:55",
         "arrival": "09:50",
         "durationMin": 175,
-        "price": 8495,
-        "departureDate": "2027-01-13"
+        "price": 10742,
+        "departureDate": "2027-01-28"
       },
       {
         "airline": "中華航空",
@@ -172,8 +190,8 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "08:05",
         "arrival": "11:10",
         "durationMin": 185,
-        "price": 6764,
-        "departureDate": "2026-12-20"
+        "price": 13233,
+        "departureDate": "2027-01-28"
       },
       {
         "airline": "長榮航空",
@@ -181,23 +199,14 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "08:20",
         "arrival": "11:15",
         "durationMin": 175,
-        "price": 7760,
-        "departureDate": "2027-01-13"
-      },
-      {
-        "airline": "星宇航空",
-        "flightNumber": "JX783",
-        "departure": "15:40",
-        "arrival": "18:35",
-        "durationMin": 175,
-        "price": 6885,
-        "departureDate": "2026-12-20"
+        "price": 11572,
+        "departureDate": "2027-01-28"
       }
     ]
   },
   "tpe-cts": {
     "slug": "tpe-cts",
-    "fetchedAt": "2026-11-29T23:55:43.420Z",
+    "fetchedAt": "2026-12-14T07:36:49.872Z",
     "flights": [
       {
         "airline": "中華航空",
@@ -205,8 +214,8 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "05:00",
         "arrival": "09:40",
         "durationMin": 220,
-        "price": 16302,
-        "departureDate": "2027-01-13"
+        "price": 12826,
+        "departureDate": "2027-01-04"
       },
       {
         "airline": "泰國越捷航空",
@@ -214,26 +223,8 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "05:40",
         "arrival": "10:25",
         "durationMin": 225,
-        "price": 7073,
-        "departureDate": "2026-12-20"
-      },
-      {
-        "airline": "泰國亞航",
-        "flightNumber": "FD242",
-        "departure": "05:55",
-        "arrival": "10:40",
-        "durationMin": 225,
-        "price": 7708,
-        "departureDate": "2026-12-20"
-      },
-      {
-        "airline": "臺灣虎航",
-        "flightNumber": "IT234",
-        "departure": "06:15",
-        "arrival": "10:55",
-        "durationMin": 220,
-        "price": 8298,
-        "departureDate": "2026-12-20"
+        "price": 5422,
+        "departureDate": "2027-01-04"
       },
       {
         "airline": "長榮航空",
@@ -241,8 +232,26 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "06:15",
         "arrival": "11:00",
         "durationMin": 225,
-        "price": 13031,
-        "departureDate": "2027-01-13"
+        "price": 12733,
+        "departureDate": "2027-01-04"
+      },
+      {
+        "airline": "臺灣虎航",
+        "flightNumber": "IT234",
+        "departure": "06:20",
+        "arrival": "10:55",
+        "durationMin": 215,
+        "price": 7571,
+        "departureDate": "2027-01-04"
+      },
+      {
+        "airline": "泰國亞航",
+        "flightNumber": "FD242",
+        "departure": "07:15",
+        "arrival": "12:00",
+        "durationMin": 225,
+        "price": 5299,
+        "departureDate": "2027-01-04"
       },
       {
         "airline": "中華航空",
@@ -250,8 +259,8 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "08:35",
         "arrival": "13:20",
         "durationMin": 225,
-        "price": 12899,
-        "departureDate": "2027-01-13"
+        "price": 12830,
+        "departureDate": "2027-01-04"
       },
       {
         "airline": "星宇航空",
@@ -259,8 +268,8 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "09:15",
         "arrival": "14:05",
         "durationMin": 230,
-        "price": 13339,
-        "departureDate": "2027-01-13"
+        "price": 13008,
+        "departureDate": "2027-01-04"
       },
       {
         "airline": "長榮航空",
@@ -268,8 +277,8 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "09:30",
         "arrival": "14:05",
         "durationMin": 215,
-        "price": 13031,
-        "departureDate": "2027-01-13"
+        "price": 12733,
+        "departureDate": "2027-01-04"
       },
       {
         "airline": "酷航",
@@ -277,47 +286,65 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "12:15",
         "arrival": "17:00",
         "durationMin": 225,
-        "price": 7705,
-        "departureDate": "2027-01-13"
+        "price": 6199,
+        "departureDate": "2027-01-04"
       }
     ]
   },
   "tpe-dad": {
     "slug": "tpe-dad",
-    "fetchedAt": "2026-11-29T23:56:33.921Z",
+    "fetchedAt": "2026-12-14T07:37:42.785Z",
     "flights": [
+      {
+        "airline": "中華航空",
+        "flightNumber": "CI787",
+        "departure": "07:20",
+        "arrival": "09:15",
+        "durationMin": 175,
+        "price": 14440,
+        "departureDate": "2027-01-28"
+      },
       {
         "airline": "長榮航空",
         "flightNumber": "BR383",
         "departure": "09:45",
         "arrival": "11:40",
         "durationMin": 175,
-        "price": 10680,
-        "departureDate": "2027-01-13"
+        "price": 22887,
+        "departureDate": "2027-01-04"
       },
       {
-        "airline": "越南航空",
-        "flightNumber": "VN3591",
+        "airline": "中華航空",
+        "flightNumber": "CI789",
         "departure": "14:30",
         "arrival": "16:25",
         "durationMin": 175,
-        "price": 13126,
-        "departureDate": "2026-12-20"
+        "price": 13771,
+        "departureDate": "2027-01-04"
       },
       {
         "airline": "星宇航空",
         "flightNumber": "JX703",
-        "departure": "16:10",
-        "arrival": "18:05",
+        "departure": "15:20",
+        "arrival": "17:15",
         "durationMin": 175,
-        "price": 8396,
-        "departureDate": "2026-12-20"
+        "price": 7005,
+        "departureDate": "2027-01-04"
+      },
+      {
+        "airline": "臺灣虎航",
+        "flightNumber": "IT551",
+        "departure": "16:50",
+        "arrival": "18:25",
+        "durationMin": 155,
+        "price": 13817,
+        "departureDate": "2027-01-28"
       }
     ]
   },
   "tpe-fuk": {
     "slug": "tpe-fuk",
-    "fetchedAt": "2026-11-29T23:55:19.489Z",
+    "fetchedAt": "2026-12-14T07:36:18.955Z",
     "flights": [
       {
         "airline": "臺灣虎航",
@@ -325,8 +352,8 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "06:45",
         "arrival": "10:00",
         "durationMin": 135,
-        "price": 4446,
-        "departureDate": "2026-12-20"
+        "price": 4094,
+        "departureDate": "2027-01-04"
       },
       {
         "airline": "中華航空",
@@ -334,17 +361,8 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "06:50",
         "arrival": "10:00",
         "durationMin": 130,
-        "price": 8739,
-        "departureDate": "2027-01-13"
-      },
-      {
-        "airline": "星宇航空",
-        "flightNumber": "JX842",
-        "departure": "07:45",
-        "arrival": "11:00",
-        "durationMin": 135,
-        "price": 8670,
-        "departureDate": "2026-12-20"
+        "price": 9675,
+        "departureDate": "2027-01-04"
       },
       {
         "airline": "長榮航空",
@@ -352,8 +370,17 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "08:00",
         "arrival": "11:15",
         "durationMin": 135,
-        "price": 10156,
-        "departureDate": "2027-01-13"
+        "price": 8894,
+        "departureDate": "2027-01-04"
+      },
+      {
+        "airline": "星宇航空",
+        "flightNumber": "JX842",
+        "departure": "09:45",
+        "arrival": "13:00",
+        "durationMin": 135,
+        "price": 11459,
+        "departureDate": "2027-01-28"
       },
       {
         "airline": "馬來西亞亞洲航空公司",
@@ -361,8 +388,17 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "12:00",
         "arrival": "15:20",
         "durationMin": 140,
-        "price": 4979,
-        "departureDate": "2026-12-20"
+        "price": 6017,
+        "departureDate": "2027-01-28"
+      },
+      {
+        "airline": "臺灣虎航",
+        "flightNumber": "IT720",
+        "departure": "13:40",
+        "arrival": "16:55",
+        "durationMin": 135,
+        "price": 6150,
+        "departureDate": "2027-01-04"
       },
       {
         "airline": "星宇航空",
@@ -370,8 +406,8 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "14:45",
         "arrival": "18:00",
         "durationMin": 135,
-        "price": 8650,
-        "departureDate": "2027-01-13"
+        "price": 8073,
+        "departureDate": "2027-01-04"
       },
       {
         "airline": "中華航空",
@@ -379,8 +415,8 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "16:25",
         "arrival": "19:35",
         "durationMin": 130,
-        "price": 8060,
-        "departureDate": "2026-12-20"
+        "price": 8246,
+        "departureDate": "2027-01-04"
       },
       {
         "airline": "長榮航空",
@@ -388,14 +424,14 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "16:25",
         "arrival": "19:55",
         "durationMin": 150,
-        "price": 8733,
-        "departureDate": "2027-01-13"
+        "price": 8882,
+        "departureDate": "2027-01-04"
       }
     ]
   },
   "tpe-han": {
     "slug": "tpe-han",
-    "fetchedAt": "2026-11-29T23:57:21.217Z",
+    "fetchedAt": "2026-12-14T07:38:36.863Z",
     "flights": [
       {
         "airline": "越南航空",
@@ -403,8 +439,8 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "07:35",
         "arrival": "09:50",
         "durationMin": 195,
-        "price": 5414,
-        "departureDate": "2027-01-13"
+        "price": 5440,
+        "departureDate": "2027-01-04"
       },
       {
         "airline": "星宇航空",
@@ -412,8 +448,8 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "08:10",
         "arrival": "10:30",
         "durationMin": 200,
-        "price": 6167,
-        "departureDate": "2027-01-13"
+        "price": 8438,
+        "departureDate": "2027-01-04"
       },
       {
         "airline": "越南航空",
@@ -421,8 +457,8 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "08:15",
         "arrival": "10:35",
         "durationMin": 200,
-        "price": 16507,
-        "departureDate": "2027-01-13"
+        "price": 16349,
+        "departureDate": "2027-01-04"
       },
       {
         "airline": "長榮航空",
@@ -430,8 +466,8 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "09:15",
         "arrival": "11:35",
         "durationMin": 200,
-        "price": 6271,
-        "departureDate": "2027-01-13"
+        "price": 5959,
+        "departureDate": "2027-01-04"
       },
       {
         "airline": "越捷航空",
@@ -439,17 +475,26 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "12:10",
         "arrival": "14:10",
         "durationMin": 180,
-        "price": 3711,
-        "departureDate": "2027-01-13"
+        "price": 3576,
+        "departureDate": "2027-01-04"
       },
       {
         "airline": "越南航空",
         "flightNumber": "VN577",
-        "departure": "13:15",
-        "arrival": "15:30",
+        "departure": "13:25",
+        "arrival": "15:40",
         "durationMin": 195,
-        "price": 5400,
-        "departureDate": "2027-01-13"
+        "price": 5585,
+        "departureDate": "2027-01-04"
+      },
+      {
+        "airline": "越遊航空",
+        "flightNumber": "VU621",
+        "departure": "13:45",
+        "arrival": "15:45",
+        "durationMin": 180,
+        "price": 12645,
+        "departureDate": "2027-01-28"
       },
       {
         "airline": "越南航空",
@@ -457,8 +502,8 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "14:10",
         "arrival": "16:30",
         "durationMin": 200,
-        "price": 9359,
-        "departureDate": "2027-01-13"
+        "price": 16349,
+        "departureDate": "2027-01-04"
       },
       {
         "airline": "長榮航空",
@@ -466,8 +511,8 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "14:50",
         "arrival": "17:15",
         "durationMin": 205,
-        "price": 6211,
-        "departureDate": "2027-01-13"
+        "price": 5930,
+        "departureDate": "2027-01-04"
       },
       {
         "airline": "越捷航空",
@@ -475,14 +520,14 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "19:00",
         "arrival": "20:55",
         "durationMin": 175,
-        "price": 3701,
-        "departureDate": "2026-12-20"
+        "price": 3497,
+        "departureDate": "2027-01-04"
       }
     ]
   },
   "tpe-hkg": {
     "slug": "tpe-hkg",
-    "fetchedAt": "2026-11-29T23:53:45.894Z",
+    "fetchedAt": "2026-12-14T07:34:31.203Z",
     "flights": [
       {
         "airline": "長榮航空",
@@ -490,8 +535,8 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "07:00",
         "arrival": "09:00",
         "durationMin": 120,
-        "price": 5149,
-        "departureDate": "2026-12-20"
+        "price": 4926,
+        "departureDate": "2027-01-04"
       },
       {
         "airline": "中華航空",
@@ -499,17 +544,17 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "07:15",
         "arrival": "09:15",
         "durationMin": 120,
-        "price": 5149,
-        "departureDate": "2026-12-20"
+        "price": 4991,
+        "departureDate": "2027-01-04"
       },
       {
-        "airline": "中華航空",
-        "flightNumber": "CI903",
+        "airline": "國泰航空",
+        "flightNumber": "CX407",
         "departure": "08:00",
         "arrival": "10:10",
         "durationMin": 130,
-        "price": 5149,
-        "departureDate": "2026-12-20"
+        "price": 5128,
+        "departureDate": "2027-01-04"
       },
       {
         "airline": "長榮航空",
@@ -517,26 +562,8 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "08:10",
         "arrival": "10:10",
         "durationMin": 120,
-        "price": 5149,
-        "departureDate": "2026-12-20"
-      },
-      {
-        "airline": "國泰航空",
-        "flightNumber": "CX407",
-        "departure": "08:20",
-        "arrival": "10:30",
-        "durationMin": 130,
-        "price": 5310,
-        "departureDate": "2026-12-20"
-      },
-      {
-        "airline": "星宇航空",
-        "flightNumber": "JX233",
-        "departure": "08:40",
-        "arrival": "10:45",
-        "durationMin": 125,
-        "price": 4977,
-        "departureDate": "2026-12-20"
+        "price": 4902,
+        "departureDate": "2027-01-28"
       },
       {
         "airline": "長榮航空",
@@ -544,8 +571,17 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "09:50",
         "arrival": "11:50",
         "durationMin": 120,
-        "price": 5149,
-        "departureDate": "2026-12-20"
+        "price": 4902,
+        "departureDate": "2027-01-28"
+      },
+      {
+        "airline": "國泰航空",
+        "flightNumber": "CX499",
+        "departure": "09:50",
+        "arrival": "12:05",
+        "durationMin": 135,
+        "price": 5165,
+        "departureDate": "2027-01-04"
       },
       {
         "airline": "國泰航空",
@@ -553,8 +589,8 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "10:45",
         "arrival": "13:00",
         "durationMin": 135,
-        "price": 5310,
-        "departureDate": "2026-12-20"
+        "price": 5409,
+        "departureDate": "2027-01-04"
       },
       {
         "airline": "中華航空",
@@ -562,17 +598,17 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "10:50",
         "arrival": "13:00",
         "durationMin": 130,
-        "price": 5149,
-        "departureDate": "2026-12-20"
+        "price": 5040,
+        "departureDate": "2027-01-28"
       },
       {
         "airline": "大灣區航空",
         "flightNumber": "HB703",
-        "departure": "11:35",
+        "departure": "11:40",
         "arrival": "13:40",
-        "durationMin": 125,
-        "price": 2696,
-        "departureDate": "2026-12-20"
+        "durationMin": 120,
+        "price": 3205,
+        "departureDate": "2027-01-04"
       },
       {
         "airline": "香港航空",
@@ -580,8 +616,8 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "11:45",
         "arrival": "13:55",
         "durationMin": 130,
-        "price": 3096,
-        "departureDate": "2026-12-20"
+        "price": 3719,
+        "departureDate": "2027-01-04"
       },
       {
         "airline": "長榮航空",
@@ -589,8 +625,8 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "12:25",
         "arrival": "14:20",
         "durationMin": 115,
-        "price": 5149,
-        "departureDate": "2026-12-20"
+        "price": 4931,
+        "departureDate": "2027-01-28"
       },
       {
         "airline": "國泰航空",
@@ -598,8 +634,8 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "12:25",
         "arrival": "14:30",
         "durationMin": 125,
-        "price": 5310,
-        "departureDate": "2026-12-20"
+        "price": 5128,
+        "departureDate": "2027-01-04"
       },
       {
         "airline": "國泰航空",
@@ -607,8 +643,8 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "13:20",
         "arrival": "15:25",
         "durationMin": 125,
-        "price": 5310,
-        "departureDate": "2026-12-20"
+        "price": 5165,
+        "departureDate": "2027-01-04"
       },
       {
         "airline": "香港快運航空",
@@ -616,8 +652,8 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "13:55",
         "arrival": "16:00",
         "durationMin": 125,
-        "price": 1907,
-        "departureDate": "2027-01-13"
+        "price": 2018,
+        "departureDate": "2027-01-28"
       },
       {
         "airline": "中華航空",
@@ -625,8 +661,8 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "14:30",
         "arrival": "16:35",
         "durationMin": 125,
-        "price": 5149,
-        "departureDate": "2026-12-20"
+        "price": 4986,
+        "departureDate": "2027-01-28"
       },
       {
         "airline": "香港快運航空",
@@ -634,8 +670,8 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "14:50",
         "arrival": "16:55",
         "durationMin": 125,
-        "price": 1907,
-        "departureDate": "2027-01-13"
+        "price": 2068,
+        "departureDate": "2027-01-28"
       },
       {
         "airline": "國泰航空",
@@ -643,26 +679,26 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "15:45",
         "arrival": "17:55",
         "durationMin": 130,
-        "price": 5310,
-        "departureDate": "2026-12-20"
+        "price": 5165,
+        "departureDate": "2027-01-04"
       },
       {
         "airline": "星宇航空",
         "flightNumber": "JX235",
-        "departure": "16:05",
+        "departure": "16:20",
         "arrival": "18:30",
-        "durationMin": 145,
-        "price": 5038,
-        "departureDate": "2026-12-20"
+        "durationMin": 130,
+        "price": 4768,
+        "departureDate": "2027-01-28"
       },
       {
         "airline": "香港航空",
         "flightNumber": "HX263",
-        "departure": "16:15",
+        "departure": "16:30",
         "arrival": "18:40",
-        "durationMin": 145,
-        "price": 3927,
-        "departureDate": "2026-12-20"
+        "durationMin": 130,
+        "price": 3739,
+        "departureDate": "2027-01-28"
       },
       {
         "airline": "長榮航空",
@@ -670,8 +706,8 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "16:35",
         "arrival": "18:30",
         "durationMin": 115,
-        "price": 5149,
-        "departureDate": "2026-12-20"
+        "price": 4946,
+        "departureDate": "2027-01-28"
       },
       {
         "airline": "中華航空",
@@ -679,8 +715,8 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "16:55",
         "arrival": "19:00",
         "durationMin": 125,
-        "price": 5149,
-        "departureDate": "2026-12-20"
+        "price": 5030,
+        "departureDate": "2027-01-28"
       },
       {
         "airline": "國泰航空",
@@ -688,8 +724,8 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "17:00",
         "arrival": "19:05",
         "durationMin": 125,
-        "price": 5310,
-        "departureDate": "2026-12-20"
+        "price": 5198,
+        "departureDate": "2027-01-04"
       },
       {
         "airline": "香港快運航空",
@@ -697,8 +733,8 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "17:40",
         "arrival": "19:45",
         "durationMin": 125,
-        "price": 2395,
-        "departureDate": "2027-01-13"
+        "price": 1830,
+        "departureDate": "2027-01-28"
       },
       {
         "airline": "中華航空",
@@ -706,8 +742,8 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "18:00",
         "arrival": "20:10",
         "durationMin": 130,
-        "price": 5393,
-        "departureDate": "2027-01-13"
+        "price": 4991,
+        "departureDate": "2027-01-28"
       },
       {
         "airline": "長榮航空",
@@ -715,8 +751,8 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "18:10",
         "arrival": "20:05",
         "durationMin": 115,
-        "price": 5149,
-        "departureDate": "2026-12-20"
+        "price": 4911,
+        "departureDate": "2027-01-04"
       },
       {
         "airline": "國泰航空",
@@ -724,8 +760,17 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "18:40",
         "arrival": "20:45",
         "durationMin": 125,
-        "price": 5310,
-        "departureDate": "2026-12-20"
+        "price": 5198,
+        "departureDate": "2027-01-04"
+      },
+      {
+        "airline": "長榮航空",
+        "flightNumber": "BR809",
+        "departure": "19:00",
+        "arrival": "20:50",
+        "durationMin": 110,
+        "price": 4907,
+        "departureDate": "2027-01-28"
       },
       {
         "airline": "香港航空",
@@ -733,8 +778,8 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "19:20",
         "arrival": "21:25",
         "durationMin": 125,
-        "price": 4017,
-        "departureDate": "2027-01-13"
+        "price": 3734,
+        "departureDate": "2027-01-04"
       },
       {
         "airline": "國泰航空",
@@ -742,8 +787,8 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "19:35",
         "arrival": "21:40",
         "durationMin": 125,
-        "price": 5310,
-        "departureDate": "2026-12-20"
+        "price": 5287,
+        "departureDate": "2027-01-04"
       },
       {
         "airline": "國泰航空",
@@ -751,8 +796,8 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "19:40",
         "arrival": "21:45",
         "durationMin": 125,
-        "price": 5310,
-        "departureDate": "2026-12-20"
+        "price": 5267,
+        "departureDate": "2027-01-04"
       },
       {
         "airline": "國泰航空",
@@ -760,8 +805,8 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "20:15",
         "arrival": "22:25",
         "durationMin": 130,
-        "price": 5310,
-        "departureDate": "2026-12-20"
+        "price": 5128,
+        "departureDate": "2027-01-04"
       },
       {
         "airline": "香港快運航空",
@@ -769,8 +814,8 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "21:15",
         "arrival": "23:25",
         "durationMin": 130,
-        "price": 1907,
-        "departureDate": "2027-01-13"
+        "price": 1816,
+        "departureDate": "2027-01-28"
       },
       {
         "airline": "國泰航空",
@@ -778,8 +823,17 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "21:15",
         "arrival": "23:15",
         "durationMin": 120,
-        "price": 5310,
-        "departureDate": "2026-12-20"
+        "price": 5234,
+        "departureDate": "2027-01-04"
+      },
+      {
+        "airline": "大灣區航空",
+        "flightNumber": "HB705",
+        "departure": "21:30",
+        "arrival": "23:30",
+        "durationMin": 120,
+        "price": 3264,
+        "departureDate": "2027-01-04"
       },
       {
         "airline": "香港航空",
@@ -787,8 +841,8 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "21:40",
         "arrival": "23:45",
         "durationMin": 125,
-        "price": 4054,
-        "departureDate": "2027-01-13"
+        "price": 3660,
+        "departureDate": "2027-01-04"
       },
       {
         "airline": "國泰航空",
@@ -796,23 +850,14 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "22:25",
         "arrival": "00:20",
         "durationMin": 115,
-        "price": 5310,
-        "departureDate": "2026-12-20"
-      },
-      {
-        "airline": "大灣區航空",
-        "flightNumber": "HB729",
-        "departure": "23:35",
-        "arrival": "01:45",
-        "durationMin": 130,
-        "price": 2696,
-        "departureDate": "2026-12-20"
+        "price": 5198,
+        "departureDate": "2027-01-28"
       }
     ]
   },
   "tpe-hnd": {
     "slug": "tpe-hnd",
-    "fetchedAt": "2026-11-29T23:51:44.245Z",
+    "fetchedAt": "2026-12-14T07:32:42.550Z",
     "flights": [
       {
         "airline": "臺灣虎航",
@@ -820,8 +865,8 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "00:10",
         "arrival": "04:00",
         "durationMin": 170,
-        "price": 7094,
-        "departureDate": "2026-12-20"
+        "price": 8397,
+        "departureDate": "2027-01-04"
       },
       {
         "airline": "樂桃航空",
@@ -829,14 +874,14 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "20:55",
         "arrival": "00:50",
         "durationMin": 175,
-        "price": 5698,
-        "departureDate": "2026-12-20"
+        "price": 7517,
+        "departureDate": "2027-01-28"
       }
     ]
   },
   "tpe-icn": {
     "slug": "tpe-icn",
-    "fetchedAt": "2026-11-29T23:52:15.429Z",
+    "fetchedAt": "2026-12-14T07:33:10.646Z",
     "flights": [
       {
         "airline": "長榮航空",
@@ -844,8 +889,8 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "07:05",
         "arrival": "10:30",
         "durationMin": 145,
-        "price": 8546,
-        "departureDate": "2026-12-20"
+        "price": 8610,
+        "departureDate": "2027-01-04"
       },
       {
         "airline": "大韓航空",
@@ -853,8 +898,8 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "07:50",
         "arrival": "11:20",
         "durationMin": 150,
-        "price": 10085,
-        "departureDate": "2027-01-13"
+        "price": 10687,
+        "departureDate": "2027-01-04"
       },
       {
         "airline": "韓國易斯達航空",
@@ -862,8 +907,8 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "10:45",
         "arrival": "14:20",
         "durationMin": 155,
-        "price": 5951,
-        "departureDate": "2026-12-20"
+        "price": 5960,
+        "departureDate": "2027-01-04"
       },
       {
         "airline": "大韓航空",
@@ -871,8 +916,8 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "11:05",
         "arrival": "14:40",
         "durationMin": 155,
-        "price": 9110,
-        "departureDate": "2027-01-13"
+        "price": 6540,
+        "departureDate": "2027-01-04"
       },
       {
         "airline": "大韓航空",
@@ -880,8 +925,8 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "12:25",
         "arrival": "15:50",
         "durationMin": 145,
-        "price": 9110,
-        "departureDate": "2027-01-13"
+        "price": 7374,
+        "departureDate": "2027-01-04"
       },
       {
         "airline": "大韓航空",
@@ -889,8 +934,8 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "12:40",
         "arrival": "16:00",
         "durationMin": 140,
-        "price": 7830,
-        "departureDate": "2026-12-20"
+        "price": 10593,
+        "departureDate": "2027-01-04"
       },
       {
         "airline": "濟州航空",
@@ -898,8 +943,8 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "13:35",
         "arrival": "17:00",
         "durationMin": 145,
-        "price": 5240,
-        "departureDate": "2026-12-20"
+        "price": 6439,
+        "departureDate": "2027-01-04"
       },
       {
         "airline": "長榮航空",
@@ -907,8 +952,8 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "15:15",
         "arrival": "18:45",
         "durationMin": 150,
-        "price": 6876,
-        "departureDate": "2027-01-13"
+        "price": 6978,
+        "departureDate": "2027-01-04"
       },
       {
         "airline": "大韓航空",
@@ -916,8 +961,8 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "15:40",
         "arrival": "19:15",
         "durationMin": 155,
-        "price": 10085,
-        "departureDate": "2027-01-13"
+        "price": 10315,
+        "departureDate": "2027-01-04"
       },
       {
         "airline": "大韓航空",
@@ -925,8 +970,8 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "17:05",
         "arrival": "20:30",
         "durationMin": 145,
-        "price": 10000,
-        "departureDate": "2027-01-13"
+        "price": 6263,
+        "departureDate": "2027-01-04"
       },
       {
         "airline": "酷航",
@@ -934,8 +979,8 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "18:10",
         "arrival": "21:40",
         "durationMin": 150,
-        "price": 5513,
-        "departureDate": "2027-01-13"
+        "price": 4580,
+        "departureDate": "2027-01-04"
       },
       {
         "airline": "大韓航空",
@@ -943,8 +988,8 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "19:25",
         "arrival": "22:55",
         "durationMin": 150,
-        "price": 8243,
-        "departureDate": "2027-01-13"
+        "price": 6573,
+        "departureDate": "2027-01-04"
       },
       {
         "airline": "臺灣虎航",
@@ -952,14 +997,14 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "20:00",
         "arrival": "23:30",
         "durationMin": 150,
-        "price": 4730,
-        "departureDate": "2027-01-13"
+        "price": 5599,
+        "departureDate": "2027-01-04"
       }
     ]
   },
   "tpe-kix": {
     "slug": "tpe-kix",
-    "fetchedAt": "2026-11-29T23:54:12.290Z",
+    "fetchedAt": "2026-12-14T07:34:56.014Z",
     "flights": [
       {
         "airline": "捷星日本",
@@ -967,8 +1012,8 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "02:30",
         "arrival": "06:00",
         "durationMin": 150,
-        "price": 3997,
-        "departureDate": "2026-12-20"
+        "price": 9075,
+        "departureDate": "2027-01-28"
       },
       {
         "airline": "長榮航空",
@@ -976,8 +1021,8 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "06:30",
         "arrival": "09:55",
         "durationMin": 145,
-        "price": 9654,
-        "departureDate": "2026-12-20"
+        "price": 9777,
+        "departureDate": "2027-01-04"
       },
       {
         "airline": "臺灣虎航",
@@ -985,17 +1030,17 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "07:00",
         "arrival": "10:25",
         "durationMin": 145,
-        "price": 5444,
-        "departureDate": "2026-12-20"
+        "price": 7354,
+        "departureDate": "2027-01-04"
       },
       {
         "airline": "泰國越捷航空",
         "flightNumber": "VZ566",
-        "departure": "07:15",
-        "arrival": "10:40",
-        "durationMin": 145,
-        "price": 3800,
-        "departureDate": "2026-12-20"
+        "departure": "07:30",
+        "arrival": "11:00",
+        "durationMin": 150,
+        "price": 5579,
+        "departureDate": "2027-01-04"
       },
       {
         "airline": "星宇航空",
@@ -1003,8 +1048,8 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "07:40",
         "arrival": "11:10",
         "durationMin": 150,
-        "price": 9204,
-        "departureDate": "2026-12-20"
+        "price": 9411,
+        "departureDate": "2027-01-04"
       },
       {
         "airline": "中華航空",
@@ -1012,8 +1057,8 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "08:05",
         "arrival": "11:35",
         "durationMin": 150,
-        "price": 10193,
-        "departureDate": "2026-12-20"
+        "price": 9929,
+        "departureDate": "2027-01-04"
       },
       {
         "airline": "長榮航空",
@@ -1021,8 +1066,8 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "08:20",
         "arrival": "11:55",
         "durationMin": 155,
-        "price": 9654,
-        "departureDate": "2027-01-13"
+        "price": 9851,
+        "departureDate": "2027-01-04"
       },
       {
         "airline": "泰國獅航",
@@ -1030,8 +1075,8 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "09:00",
         "arrival": "12:20",
         "durationMin": 140,
-        "price": 3666,
-        "departureDate": "2026-12-20"
+        "price": 8333,
+        "departureDate": "2027-01-28"
       },
       {
         "airline": "星宇航空",
@@ -1039,17 +1084,8 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "09:20",
         "arrival": "12:50",
         "durationMin": 150,
-        "price": 11990,
-        "departureDate": "2027-01-13"
-      },
-      {
-        "airline": "馬來西亞亞洲航空公司",
-        "flightNumber": "AK178",
-        "departure": "09:20",
-        "arrival": "13:00",
-        "durationMin": 160,
-        "price": 6826,
-        "departureDate": "2027-01-13"
+        "price": 9409,
+        "departureDate": "2027-01-04"
       },
       {
         "airline": "樂桃航空",
@@ -1057,8 +1093,8 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "09:40",
         "arrival": "13:10",
         "durationMin": 150,
-        "price": 4422,
-        "departureDate": "2026-12-20"
+        "price": 7151,
+        "departureDate": "2027-01-04"
       },
       {
         "airline": "中華航空",
@@ -1066,8 +1102,8 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "09:45",
         "arrival": "13:20",
         "durationMin": 155,
-        "price": 9700,
-        "departureDate": "2026-12-20"
+        "price": 9932,
+        "departureDate": "2027-01-04"
       },
       {
         "airline": "國泰航空",
@@ -1075,8 +1111,8 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "11:15",
         "arrival": "14:45",
         "durationMin": 150,
-        "price": 11217,
-        "departureDate": "2026-12-20"
+        "price": 11725,
+        "departureDate": "2027-01-04"
       },
       {
         "airline": "長榮航空",
@@ -1084,8 +1120,8 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "13:30",
         "arrival": "16:55",
         "durationMin": 145,
-        "price": 9382,
-        "departureDate": "2027-01-13"
+        "price": 9529,
+        "departureDate": "2027-01-04"
       },
       {
         "airline": "樂桃航空",
@@ -1093,8 +1129,8 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "13:40",
         "arrival": "17:10",
         "durationMin": 150,
-        "price": 4422,
-        "departureDate": "2026-12-20"
+        "price": 9060,
+        "departureDate": "2027-01-04"
       },
       {
         "airline": "中華航空",
@@ -1102,8 +1138,8 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "14:20",
         "arrival": "17:50",
         "durationMin": 150,
-        "price": 9178,
-        "departureDate": "2027-01-13"
+        "price": 8686,
+        "departureDate": "2027-01-04"
       },
       {
         "airline": "臺灣虎航",
@@ -1111,8 +1147,17 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "14:40",
         "arrival": "17:55",
         "durationMin": 135,
-        "price": 4459,
-        "departureDate": "2026-12-20"
+        "price": 7285,
+        "departureDate": "2027-01-04"
+      },
+      {
+        "airline": "星宇航空",
+        "flightNumber": "JX824",
+        "departure": "15:30",
+        "arrival": "19:00",
+        "durationMin": 150,
+        "price": 14755,
+        "departureDate": "2027-01-28"
       },
       {
         "airline": "馬來西亞亞洲航空公司",
@@ -1120,8 +1165,8 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "15:40",
         "arrival": "19:30",
         "durationMin": 170,
-        "price": 5306,
-        "departureDate": "2026-12-20"
+        "price": 9055,
+        "departureDate": "2027-01-28"
       },
       {
         "airline": "捷星日本",
@@ -1129,8 +1174,8 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "18:15",
         "arrival": "21:45",
         "durationMin": 150,
-        "price": 3997,
-        "departureDate": "2026-12-20"
+        "price": 7680,
+        "departureDate": "2027-01-04"
       },
       {
         "airline": "樂桃航空",
@@ -1138,14 +1183,14 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "18:50",
         "arrival": "22:20",
         "durationMin": 150,
-        "price": 5647,
-        "departureDate": "2027-01-13"
+        "price": 8926,
+        "departureDate": "2027-01-28"
       }
     ]
   },
   "tpe-kul": {
     "slug": "tpe-kul",
-    "fetchedAt": "2026-11-29T23:57:45.285Z",
+    "fetchedAt": "2026-12-14T07:39:02.081Z",
     "flights": [
       {
         "airline": "馬來西亞亞洲航空公司",
@@ -1153,17 +1198,8 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "00:30",
         "arrival": "05:10",
         "durationMin": 280,
-        "price": 5534,
-        "departureDate": "2027-01-13"
-      },
-      {
-        "airline": "長榮航空",
-        "flightNumber": "BR217",
-        "departure": "07:00",
-        "arrival": "11:45",
-        "durationMin": 285,
-        "price": 7285,
-        "departureDate": "2027-01-13"
+        "price": 11835,
+        "departureDate": "2027-01-04"
       },
       {
         "airline": "中華航空",
@@ -1171,17 +1207,26 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "08:25",
         "arrival": "13:25",
         "durationMin": 300,
-        "price": 8982,
-        "departureDate": "2027-01-13"
+        "price": 9012,
+        "departureDate": "2027-01-04"
+      },
+      {
+        "airline": "長榮航空",
+        "flightNumber": "BR227",
+        "departure": "09:20",
+        "arrival": "14:15",
+        "durationMin": 295,
+        "price": 9856,
+        "departureDate": "2027-01-04"
       },
       {
         "airline": "星宇航空",
         "flightNumber": "JX725",
-        "departure": "10:15",
-        "arrival": "15:15",
-        "durationMin": 300,
-        "price": 7346,
-        "departureDate": "2027-01-13"
+        "departure": "11:00",
+        "arrival": "15:55",
+        "durationMin": 295,
+        "price": 11948,
+        "departureDate": "2027-01-04"
       },
       {
         "airline": "中華航空",
@@ -1189,23 +1234,32 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "15:10",
         "arrival": "20:05",
         "durationMin": 295,
-        "price": 11082,
-        "departureDate": "2027-01-13"
+        "price": 13194,
+        "departureDate": "2027-01-28"
+      },
+      {
+        "airline": "峇迪航空",
+        "flightNumber": "OD699",
+        "departure": "16:00",
+        "arrival": "20:55",
+        "durationMin": 295,
+        "price": 6796,
+        "departureDate": "2027-01-28"
       },
       {
         "airline": "馬來西亞亞洲航空公司",
         "flightNumber": "AK179",
-        "departure": "18:30",
-        "arrival": "23:20",
+        "departure": "17:00",
+        "arrival": "21:50",
         "durationMin": 290,
-        "price": 4290,
-        "departureDate": "2027-01-13"
+        "price": 10960,
+        "departureDate": "2027-01-04"
       }
     ]
   },
   "tpe-mfm": {
     "slug": "tpe-mfm",
-    "fetchedAt": "2026-11-29T23:59:27.454Z",
+    "fetchedAt": "2026-12-14T07:40:46.613Z",
     "flights": [
       {
         "airline": "星宇航空",
@@ -1213,17 +1267,8 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "07:45",
         "arrival": "09:45",
         "durationMin": 120,
-        "price": 4815,
-        "departureDate": "2027-01-13"
-      },
-      {
-        "airline": "星宇航空",
-        "flightNumber": "JX3201",
-        "departure": "08:45",
-        "arrival": "10:35",
-        "durationMin": 110,
-        "price": 6005,
-        "departureDate": "2026-12-20"
+        "price": 4544,
+        "departureDate": "2027-01-04"
       },
       {
         "airline": "長榮航空",
@@ -1231,8 +1276,8 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "10:00",
         "arrival": "11:55",
         "durationMin": 115,
-        "price": 5221,
-        "departureDate": "2027-01-13"
+        "price": 5832,
+        "departureDate": "2027-01-04"
       },
       {
         "airline": "澳門航空",
@@ -1240,8 +1285,8 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "10:35",
         "arrival": "12:35",
         "durationMin": 120,
-        "price": 4714,
-        "departureDate": "2027-01-13"
+        "price": 5014,
+        "departureDate": "2027-01-28"
       },
       {
         "airline": "澳門航空",
@@ -1249,8 +1294,17 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "14:40",
         "arrival": "16:35",
         "durationMin": 115,
-        "price": 4692,
-        "departureDate": "2026-12-20"
+        "price": 4751,
+        "departureDate": "2027-01-28"
+      },
+      {
+        "airline": "星宇航空",
+        "flightNumber": "JX205",
+        "departure": "16:20",
+        "arrival": "18:20",
+        "durationMin": 120,
+        "price": 4465,
+        "departureDate": "2027-01-04"
       },
       {
         "airline": "長榮航空",
@@ -1258,17 +1312,8 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "16:30",
         "arrival": "18:25",
         "durationMin": 115,
-        "price": 4929,
-        "departureDate": "2026-12-20"
-      },
-      {
-        "airline": "星宇航空",
-        "flightNumber": "JX205",
-        "departure": "17:25",
-        "arrival": "19:25",
-        "durationMin": 120,
-        "price": 4681,
-        "departureDate": "2026-12-20"
+        "price": 4667,
+        "departureDate": "2027-01-04"
       },
       {
         "airline": "澳門航空",
@@ -1276,23 +1321,23 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "20:10",
         "arrival": "22:05",
         "durationMin": 115,
-        "price": 4124,
-        "departureDate": "2026-12-20"
+        "price": 4721,
+        "departureDate": "2027-01-04"
       },
       {
         "airline": "澳門航空",
         "flightNumber": "NX621",
-        "departure": "21:30",
+        "departure": "21:25",
         "arrival": "23:25",
-        "durationMin": 115,
-        "price": 4175,
-        "departureDate": "2026-12-20"
+        "durationMin": 120,
+        "price": 4711,
+        "departureDate": "2027-01-28"
       }
     ]
   },
   "tpe-mnl": {
     "slug": "tpe-mnl",
-    "fetchedAt": "2026-11-29T23:58:11.973Z",
+    "fetchedAt": "2026-12-14T07:39:29.994Z",
     "flights": [
       {
         "airline": "菲律賓亞洲航空公司",
@@ -1300,8 +1345,8 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "01:25",
         "arrival": "03:40",
         "durationMin": 135,
-        "price": 2176,
-        "departureDate": "2027-01-13"
+        "price": 6891,
+        "departureDate": "2027-01-04"
       },
       {
         "airline": "宿霧太平洋航空",
@@ -1309,8 +1354,8 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "03:15",
         "arrival": "05:50",
         "durationMin": 155,
-        "price": 3092,
-        "departureDate": "2027-01-13"
+        "price": 3377,
+        "departureDate": "2027-01-28"
       },
       {
         "airline": "中華航空",
@@ -1318,8 +1363,8 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "07:35",
         "arrival": "09:55",
         "durationMin": 140,
-        "price": 9698,
-        "departureDate": "2026-12-20"
+        "price": 5468,
+        "departureDate": "2027-01-28"
       },
       {
         "airline": "星宇航空",
@@ -1327,8 +1372,8 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "08:15",
         "arrival": "10:40",
         "durationMin": 145,
-        "price": 5434,
-        "departureDate": "2027-01-13"
+        "price": 5290,
+        "departureDate": "2027-01-28"
       },
       {
         "airline": "長榮航空",
@@ -1336,8 +1381,8 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "09:10",
         "arrival": "11:45",
         "durationMin": 155,
-        "price": 9520,
-        "departureDate": "2027-01-13"
+        "price": 5320,
+        "departureDate": "2027-01-28"
       },
       {
         "airline": "菲律賓亞洲航空公司",
@@ -1345,17 +1390,17 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "09:45",
         "arrival": "12:10",
         "durationMin": 145,
-        "price": 2730,
-        "departureDate": "2027-01-13"
+        "price": 7336,
+        "departureDate": "2027-01-04"
       },
       {
-        "airline": "中華航空",
-        "flightNumber": "CI9807",
+        "airline": "菲律賓航空",
+        "flightNumber": "PR891",
         "departure": "10:10",
         "arrival": "12:40",
         "durationMin": 150,
-        "price": 8356,
-        "departureDate": "2027-01-13"
+        "price": 3711,
+        "departureDate": "2027-01-28"
       },
       {
         "airline": "宿霧太平洋航空",
@@ -1363,8 +1408,8 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "10:20",
         "arrival": "13:05",
         "durationMin": 165,
-        "price": 2645,
-        "departureDate": "2027-01-13"
+        "price": 3719,
+        "departureDate": "2027-01-28"
       },
       {
         "airline": "中華航空",
@@ -1372,8 +1417,8 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "14:45",
         "arrival": "17:05",
         "durationMin": 140,
-        "price": 5424,
-        "departureDate": "2027-01-13"
+        "price": 5498,
+        "departureDate": "2027-01-28"
       },
       {
         "airline": "長榮航空",
@@ -1381,8 +1426,8 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "15:30",
         "arrival": "17:50",
         "durationMin": 140,
-        "price": 5657,
-        "departureDate": "2027-01-13"
+        "price": 5384,
+        "departureDate": "2027-01-28"
       },
       {
         "airline": "長榮航空",
@@ -1390,23 +1435,23 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "20:30",
         "arrival": "22:50",
         "durationMin": 140,
-        "price": 9540,
-        "departureDate": "2027-01-13"
+        "price": 5310,
+        "departureDate": "2027-01-28"
       },
       {
-        "airline": "中華航空",
-        "flightNumber": "CI9801",
+        "airline": "菲律賓航空",
+        "flightNumber": "PR895",
         "departure": "21:55",
         "arrival": "00:20",
         "durationMin": 145,
-        "price": 8490,
-        "departureDate": "2027-01-13"
+        "price": 3711,
+        "departureDate": "2027-01-28"
       }
     ]
   },
   "tpe-ngo": {
     "slug": "tpe-ngo",
-    "fetchedAt": "2026-11-29T23:56:15.443Z",
+    "fetchedAt": "2026-12-14T07:37:15.289Z",
     "flights": [
       {
         "airline": "樂桃航空",
@@ -1414,8 +1459,8 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "02:55",
         "arrival": "06:25",
         "durationMin": 150,
-        "price": 6679,
-        "departureDate": "2026-12-20"
+        "price": 7038,
+        "departureDate": "2027-01-04"
       },
       {
         "airline": "中華航空",
@@ -1423,8 +1468,8 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "07:40",
         "arrival": "11:10",
         "durationMin": 150,
-        "price": 10165,
-        "departureDate": "2026-12-20"
+        "price": 11144,
+        "departureDate": "2027-01-04"
       },
       {
         "airline": "臺灣虎航",
@@ -1432,8 +1477,8 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "08:45",
         "arrival": "12:25",
         "durationMin": 160,
-        "price": 10981,
-        "departureDate": "2027-01-13"
+        "price": 7495,
+        "departureDate": "2027-01-04"
       },
       {
         "airline": "國泰航空",
@@ -1441,8 +1486,8 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "12:00",
         "arrival": "15:35",
         "durationMin": 155,
-        "price": 12559,
-        "departureDate": "2026-12-20"
+        "price": 12164,
+        "departureDate": "2027-01-04"
       },
       {
         "airline": "星宇航空",
@@ -1450,8 +1495,8 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "14:55",
         "arrival": "18:30",
         "durationMin": 155,
-        "price": 18265,
-        "departureDate": "2026-12-20"
+        "price": 8605,
+        "departureDate": "2027-01-04"
       },
       {
         "airline": "臺灣虎航",
@@ -1459,17 +1504,17 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "15:05",
         "arrival": "18:50",
         "durationMin": 165,
-        "price": 5444,
-        "departureDate": "2026-12-20"
+        "price": 14884,
+        "departureDate": "2027-01-28"
       },
       {
-        "airline": "日本航空",
-        "flightNumber": "JL8670",
+        "airline": "中華航空",
+        "flightNumber": "CI8340",
         "departure": "15:50",
         "arrival": "19:25",
         "durationMin": 155,
-        "price": 7702,
-        "departureDate": "2026-12-20"
+        "price": 24790,
+        "departureDate": "2027-01-28"
       },
       {
         "airline": "中華航空",
@@ -1477,14 +1522,14 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "17:15",
         "arrival": "20:50",
         "durationMin": 155,
-        "price": 11359,
-        "departureDate": "2027-01-13"
+        "price": 19155,
+        "departureDate": "2027-01-28"
       }
     ]
   },
   "tpe-nrt": {
     "slug": "tpe-nrt",
-    "fetchedAt": "2026-12-07T00:02:08.779Z",
+    "fetchedAt": "2026-12-14T07:32:21.527Z",
     "flights": [
       {
         "airline": "樂桃航空",
@@ -1492,8 +1537,8 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "02:25",
         "arrival": "06:30",
         "durationMin": 185,
-        "price": 4330,
-        "departureDate": "2026-12-28"
+        "price": 8901,
+        "departureDate": "2027-01-04"
       },
       {
         "airline": "捷星日本",
@@ -1501,8 +1546,8 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "02:30",
         "arrival": "06:35",
         "durationMin": 185,
-        "price": 4142,
-        "departureDate": "2026-12-28"
+        "price": 7873,
+        "departureDate": "2027-01-04"
       },
       {
         "airline": "臺灣虎航",
@@ -1510,8 +1555,8 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "06:35",
         "arrival": "10:35",
         "durationMin": 180,
-        "price": 4236,
-        "departureDate": "2026-12-28"
+        "price": 9065,
+        "departureDate": "2027-01-04"
       },
       {
         "airline": "酷航",
@@ -1519,8 +1564,8 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "06:50",
         "arrival": "10:55",
         "durationMin": 185,
-        "price": 3681,
-        "departureDate": "2026-12-28"
+        "price": 8501,
+        "departureDate": "2027-01-04"
       },
       {
         "airline": "長榮航空",
@@ -1528,8 +1573,8 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "07:55",
         "arrival": "12:00",
         "durationMin": 185,
-        "price": 11324,
-        "departureDate": "2026-12-28"
+        "price": 10251,
+        "departureDate": "2027-01-04"
       },
       {
         "airline": "星宇航空",
@@ -1537,8 +1582,8 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "08:25",
         "arrival": "12:35",
         "durationMin": 190,
-        "price": 10636,
-        "departureDate": "2026-12-28"
+        "price": 12773,
+        "departureDate": "2027-01-04"
       },
       {
         "airline": "長榮航空",
@@ -1546,8 +1591,8 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "08:50",
         "arrival": "12:55",
         "durationMin": 185,
-        "price": 11254,
-        "departureDate": "2026-12-28"
+        "price": 10415,
+        "departureDate": "2027-01-04"
       },
       {
         "airline": "中華航空",
@@ -1555,17 +1600,8 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "09:30",
         "arrival": "13:30",
         "durationMin": 180,
-        "price": 11310,
-        "departureDate": "2026-12-28"
-      },
-      {
-        "airline": "星宇航空",
-        "flightNumber": "JX1800",
-        "departure": "10:00",
-        "arrival": "14:10",
-        "durationMin": 190,
-        "price": 8030,
-        "departureDate": "2026-12-28"
+        "price": 10968,
+        "departureDate": "2027-01-04"
       },
       {
         "airline": "星宇航空",
@@ -1573,8 +1609,8 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "10:10",
         "arrival": "14:20",
         "durationMin": 190,
-        "price": 10235,
-        "departureDate": "2026-12-28"
+        "price": 12497,
+        "departureDate": "2027-01-04"
       },
       {
         "airline": "樂桃航空",
@@ -1582,8 +1618,8 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "10:40",
         "arrival": "14:55",
         "durationMin": 195,
-        "price": 4493,
-        "departureDate": "2026-12-28"
+        "price": 9534,
+        "departureDate": "2027-01-04"
       },
       {
         "airline": "日本航空",
@@ -1591,8 +1627,17 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "10:40",
         "arrival": "14:40",
         "durationMin": 180,
-        "price": 9739,
-        "departureDate": "2026-12-28"
+        "price": 18138,
+        "departureDate": "2027-01-04"
+      },
+      {
+        "airline": "泰國獅航",
+        "flightNumber": "SL394",
+        "departure": "12:10",
+        "arrival": "16:25",
+        "durationMin": 195,
+        "price": 8531,
+        "departureDate": "2027-01-28"
       },
       {
         "airline": "中華航空",
@@ -1600,8 +1645,8 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "12:35",
         "arrival": "16:35",
         "durationMin": 180,
-        "price": 9071,
-        "departureDate": "2026-12-28"
+        "price": 12210,
+        "departureDate": "2027-01-04"
       },
       {
         "airline": "捷星日本",
@@ -1609,8 +1654,8 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "12:50",
         "arrival": "16:55",
         "durationMin": 185,
-        "price": 3687,
-        "departureDate": "2026-12-28"
+        "price": 7359,
+        "departureDate": "2027-01-04"
       },
       {
         "airline": "國泰航空",
@@ -1618,17 +1663,8 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "12:50",
         "arrival": "16:50",
         "durationMin": 180,
-        "price": 11746,
-        "departureDate": "2026-12-28"
-      },
-      {
-        "airline": "泰國獅航",
-        "flightNumber": "SL394",
-        "departure": "13:00",
-        "arrival": "17:15",
-        "durationMin": 195,
-        "price": 4118,
-        "departureDate": "2026-12-28"
+        "price": 11537,
+        "departureDate": "2027-01-04"
       },
       {
         "airline": "臺灣虎航",
@@ -1636,8 +1672,8 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "13:30",
         "arrival": "17:30",
         "durationMin": 180,
-        "price": 4751,
-        "departureDate": "2026-12-28"
+        "price": 8071,
+        "departureDate": "2027-01-04"
       },
       {
         "airline": "中華航空",
@@ -1645,17 +1681,8 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "14:25",
         "arrival": "18:30",
         "durationMin": 185,
-        "price": 8603,
-        "departureDate": "2026-12-28"
-      },
-      {
-        "airline": "酷航",
-        "flightNumber": "TR874",
-        "departure": "14:30",
-        "arrival": "18:30",
-        "durationMin": 180,
-        "price": 3706,
-        "departureDate": "2026-12-28"
+        "price": 13192,
+        "departureDate": "2027-01-04"
       },
       {
         "airline": "星宇航空",
@@ -1663,8 +1690,8 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "15:00",
         "arrival": "19:00",
         "durationMin": 180,
-        "price": 8451,
-        "departureDate": "2026-12-28"
+        "price": 15248,
+        "departureDate": "2027-01-04"
       },
       {
         "airline": "長榮航空",
@@ -1672,8 +1699,8 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "15:20",
         "arrival": "19:20",
         "durationMin": 180,
-        "price": 10348,
-        "departureDate": "2026-12-28"
+        "price": 11799,
+        "departureDate": "2027-01-04"
       },
       {
         "airline": "中華航空",
@@ -1681,8 +1708,8 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "16:25",
         "arrival": "20:30",
         "durationMin": 185,
-        "price": 11030,
-        "departureDate": "2026-12-28"
+        "price": 13050,
+        "departureDate": "2027-01-04"
       },
       {
         "airline": "捷星日本",
@@ -1690,8 +1717,8 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "16:45",
         "arrival": "20:55",
         "durationMin": 190,
-        "price": 3929,
-        "departureDate": "2026-12-28"
+        "price": 7418,
+        "departureDate": "2027-01-04"
       },
       {
         "airline": "樂桃航空",
@@ -1699,14 +1726,14 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "17:15",
         "arrival": "21:30",
         "durationMin": 195,
-        "price": 3953,
-        "departureDate": "2026-12-28"
+        "price": 8432,
+        "departureDate": "2027-01-28"
       }
     ]
   },
   "tpe-oka": {
     "slug": "tpe-oka",
-    "fetchedAt": "2026-11-29T23:54:54.704Z",
+    "fetchedAt": "2026-12-14T07:35:53.506Z",
     "flights": [
       {
         "airline": "臺灣虎航",
@@ -1714,8 +1741,8 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "06:35",
         "arrival": "08:55",
         "durationMin": 80,
-        "price": 3440,
-        "departureDate": "2026-12-20"
+        "price": 2983,
+        "departureDate": "2027-01-04"
       },
       {
         "airline": "長榮航空",
@@ -1723,8 +1750,8 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "06:55",
         "arrival": "09:15",
         "durationMin": 80,
-        "price": 7359,
-        "departureDate": "2026-12-20"
+        "price": 7426,
+        "departureDate": "2027-01-04"
       },
       {
         "airline": "中華航空",
@@ -1732,8 +1759,17 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "08:10",
         "arrival": "10:50",
         "durationMin": 100,
-        "price": 7364,
-        "departureDate": "2026-12-20"
+        "price": 6657,
+        "departureDate": "2027-01-04"
+      },
+      {
+        "airline": "泰國獅航",
+        "flightNumber": "SL380",
+        "departure": "09:00",
+        "arrival": "11:15",
+        "durationMin": 75,
+        "price": 2894,
+        "departureDate": "2027-01-04"
       },
       {
         "airline": "樂桃航空",
@@ -1741,8 +1777,8 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "09:45",
         "arrival": "12:25",
         "durationMin": 100,
-        "price": 3448,
-        "departureDate": "2026-12-20"
+        "price": 3793,
+        "departureDate": "2027-01-04"
       },
       {
         "airline": "日本跨洋航空",
@@ -1750,8 +1786,8 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "10:15",
         "arrival": "12:45",
         "durationMin": 90,
-        "price": 6764,
-        "departureDate": "2026-12-20"
+        "price": 8634,
+        "departureDate": "2027-01-04"
       },
       {
         "airline": "星宇航空",
@@ -1759,26 +1795,26 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "11:40",
         "arrival": "14:15",
         "durationMin": 95,
-        "price": 6633,
-        "departureDate": "2027-01-13"
+        "price": 7251,
+        "departureDate": "2027-01-04"
       },
       {
         "airline": "泰國亞航",
         "flightNumber": "FD230",
-        "departure": "13:30",
+        "departure": "13:25",
         "arrival": "15:55",
-        "durationMin": 85,
-        "price": 3094,
-        "departureDate": "2026-12-20"
+        "durationMin": 90,
+        "price": 3099,
+        "departureDate": "2027-01-04"
       },
       {
         "airline": "泰國越捷航空",
         "flightNumber": "VZ568",
         "departure": "14:45",
-        "arrival": "17:15",
-        "durationMin": 90,
-        "price": 2652,
-        "departureDate": "2026-12-20"
+        "arrival": "17:10",
+        "durationMin": 85,
+        "price": 2576,
+        "departureDate": "2027-01-04"
       },
       {
         "airline": "樂桃航空",
@@ -1786,17 +1822,8 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "15:20",
         "arrival": "17:50",
         "durationMin": 90,
-        "price": 2747,
-        "departureDate": "2026-12-20"
-      },
-      {
-        "airline": "泰國獅航",
-        "flightNumber": "SL382",
-        "departure": "16:10",
-        "arrival": "18:30",
-        "durationMin": 80,
-        "price": 3196,
-        "departureDate": "2027-01-13"
+        "price": 2889,
+        "departureDate": "2027-01-04"
       },
       {
         "airline": "中華航空",
@@ -1804,8 +1831,8 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "16:50",
         "arrival": "19:25",
         "durationMin": 95,
-        "price": 6338,
-        "departureDate": "2027-01-13"
+        "price": 6414,
+        "departureDate": "2027-01-04"
       },
       {
         "airline": "長榮航空",
@@ -1813,8 +1840,8 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "16:50",
         "arrival": "19:10",
         "durationMin": 80,
-        "price": 7023,
-        "departureDate": "2026-12-20"
+        "price": 7087,
+        "departureDate": "2027-01-04"
       },
       {
         "airline": "樂桃航空",
@@ -1822,8 +1849,8 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "18:20",
         "arrival": "20:50",
         "durationMin": 90,
-        "price": 2747,
-        "departureDate": "2026-12-20"
+        "price": 2913,
+        "departureDate": "2027-01-04"
       },
       {
         "airline": "臺灣虎航",
@@ -1831,8 +1858,8 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "18:20",
         "arrival": "20:40",
         "durationMin": 80,
-        "price": 2886,
-        "departureDate": "2026-12-20"
+        "price": 2928,
+        "departureDate": "2027-01-04"
       },
       {
         "airline": "日本跨洋航空",
@@ -1840,14 +1867,14 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "19:40",
         "arrival": "22:10",
         "durationMin": 90,
-        "price": 5317,
-        "departureDate": "2026-12-20"
+        "price": 5850,
+        "departureDate": "2027-01-04"
       }
     ]
   },
   "tpe-sgn": {
     "slug": "tpe-sgn",
-    "fetchedAt": "2026-11-29T23:56:57.495Z",
+    "fetchedAt": "2026-12-14T07:38:09.309Z",
     "flights": [
       {
         "airline": "中華航空",
@@ -1855,17 +1882,8 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "07:30",
         "arrival": "10:00",
         "durationMin": 210,
-        "price": 6042,
-        "departureDate": "2026-12-20"
-      },
-      {
-        "airline": "長榮航空",
-        "flightNumber": "BR395",
-        "departure": "07:40",
-        "arrival": "10:15",
-        "durationMin": 215,
-        "price": 6014,
-        "departureDate": "2026-12-20"
+        "price": 6684,
+        "departureDate": "2027-01-04"
       },
       {
         "airline": "星宇航空",
@@ -1873,8 +1891,17 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "07:40",
         "arrival": "10:30",
         "durationMin": 230,
-        "price": 9728,
-        "departureDate": "2026-12-20"
+        "price": 13565,
+        "departureDate": "2027-01-04"
+      },
+      {
+        "airline": "長榮航空",
+        "flightNumber": "BR395",
+        "departure": "07:40",
+        "arrival": "10:15",
+        "durationMin": 215,
+        "price": 19189,
+        "departureDate": "2027-01-04"
       },
       {
         "airline": "越南航空",
@@ -1882,8 +1909,8 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "07:45",
         "arrival": "10:25",
         "durationMin": 220,
-        "price": 4622,
-        "departureDate": "2026-12-20"
+        "price": 5715,
+        "departureDate": "2027-01-04"
       },
       {
         "airline": "長榮航空",
@@ -1891,8 +1918,8 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "09:10",
         "arrival": "11:35",
         "durationMin": 205,
-        "price": 6048,
-        "departureDate": "2026-12-20"
+        "price": 14306,
+        "departureDate": "2027-01-04"
       },
       {
         "airline": "中華航空",
@@ -1900,8 +1927,8 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "13:35",
         "arrival": "16:15",
         "durationMin": 220,
-        "price": 6038,
-        "departureDate": "2027-01-13"
+        "price": 6442,
+        "departureDate": "2027-01-04"
       },
       {
         "airline": "星宇航空",
@@ -1909,8 +1936,8 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "14:00",
         "arrival": "16:50",
         "durationMin": 230,
-        "price": 5835,
-        "departureDate": "2027-01-13"
+        "price": 5745,
+        "departureDate": "2027-01-04"
       },
       {
         "airline": "越捷航空",
@@ -1918,8 +1945,8 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "19:00",
         "arrival": "21:25",
         "durationMin": 205,
-        "price": 3795,
-        "departureDate": "2026-12-20"
+        "price": 4213,
+        "departureDate": "2027-01-04"
       },
       {
         "airline": "長榮航空",
@@ -1927,32 +1954,32 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "19:30",
         "arrival": "22:00",
         "durationMin": 210,
-        "price": 5985,
-        "departureDate": "2026-12-20"
+        "price": 9412,
+        "departureDate": "2027-01-04"
       }
     ]
   },
   "tpe-sin": {
     "slug": "tpe-sin",
-    "fetchedAt": "2026-11-29T23:53:17.522Z",
+    "fetchedAt": "2026-12-14T07:34:00.013Z",
     "flights": [
       {
-        "airline": "新加坡航空",
-        "flightNumber": "SQ8523",
-        "departure": "00:15",
+        "airline": "酷航",
+        "flightNumber": "TR875",
+        "departure": "00:10",
         "arrival": "04:50",
-        "durationMin": 275,
-        "price": 8610,
-        "departureDate": "2027-01-13"
+        "durationMin": 280,
+        "price": 5999,
+        "departureDate": "2027-01-28"
       },
       {
-        "airline": "新加坡航空",
-        "flightNumber": "SQ8529",
+        "airline": "酷航",
+        "flightNumber": "TR873",
         "departure": "01:50",
         "arrival": "06:30",
         "durationMin": 280,
-        "price": 8610,
-        "departureDate": "2027-01-13"
+        "price": 6009,
+        "departureDate": "2027-01-28"
       },
       {
         "airline": "長榮航空",
@@ -1960,8 +1987,8 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "07:25",
         "arrival": "12:05",
         "durationMin": 280,
-        "price": 6593,
-        "departureDate": "2027-01-13"
+        "price": 7206,
+        "departureDate": "2027-01-28"
       },
       {
         "airline": "中華航空",
@@ -1969,8 +1996,8 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "08:20",
         "arrival": "13:05",
         "durationMin": 285,
-        "price": 6604,
-        "departureDate": "2027-01-13"
+        "price": 15087,
+        "departureDate": "2027-01-28"
       },
       {
         "airline": "星宇航空",
@@ -1978,8 +2005,8 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "08:25",
         "arrival": "13:25",
         "durationMin": 300,
-        "price": 6466,
-        "departureDate": "2027-01-13"
+        "price": 8914,
+        "departureDate": "2027-01-28"
       },
       {
         "airline": "長榮航空",
@@ -1987,8 +2014,8 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "09:35",
         "arrival": "14:30",
         "durationMin": 295,
-        "price": 6593,
-        "departureDate": "2027-01-13"
+        "price": 7245,
+        "departureDate": "2027-01-28"
       },
       {
         "airline": "新加坡航空",
@@ -1996,17 +2023,17 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "14:10",
         "arrival": "18:55",
         "durationMin": 285,
-        "price": 7544,
-        "departureDate": "2027-01-13"
+        "price": 9243,
+        "departureDate": "2027-01-28"
       },
       {
-        "airline": "新加坡航空",
-        "flightNumber": "SQ8647",
-        "departure": "16:40",
+        "airline": "酷航",
+        "flightNumber": "TR867",
+        "departure": "16:15",
         "arrival": "21:15",
-        "durationMin": 275,
-        "price": 9644,
-        "departureDate": "2027-01-13"
+        "durationMin": 300,
+        "price": 6271,
+        "departureDate": "2027-01-28"
       },
       {
         "airline": "新加坡航空",
@@ -2014,8 +2041,8 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "17:35",
         "arrival": "22:20",
         "durationMin": 285,
-        "price": 7544,
-        "departureDate": "2027-01-13"
+        "price": 8585,
+        "departureDate": "2027-01-28"
       },
       {
         "airline": "中華航空",
@@ -2023,17 +2050,17 @@ export const ROUTE_FLIGHT_SNAPSHOTS: Record<string, RouteFlightSnapshot> = {
         "departure": "19:55",
         "arrival": "00:40",
         "durationMin": 285,
-        "price": 6110,
-        "departureDate": "2027-01-13"
+        "price": 5727,
+        "departureDate": "2027-01-28"
       },
       {
-        "airline": "新加坡航空",
-        "flightNumber": "SQ8385",
+        "airline": "酷航",
+        "flightNumber": "TR893",
         "departure": "23:20",
         "arrival": "04:00",
         "durationMin": 280,
-        "price": 7738,
-        "departureDate": "2027-01-13"
+        "price": 6004,
+        "departureDate": "2027-01-28"
       }
     ]
   }
